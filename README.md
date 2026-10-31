@@ -24,7 +24,7 @@ This repository does **not** contain Apple's code. `build.mjs` downloads the off
 - Claude, Codex and other agents can sign you in with your saved logins without ever seeing a password. See [AI agents](#ai-agents-mcp-and-cli).
 
 **Popup**
-- Restyled as a native light/dark bubble: system font, compact rows, settings button, no fake title bar or close button.
+- Restyled as a native light/dark bubble: system font, settings button, no fake title bar or close button. Rows match the in-page list.
 - The popup re-rendered whenever it regained focus, which wiped a half-typed code and made the list flicker. It no longer does.
 - Every iframe on the page raced to overwrite the popup. It now picks one frame: the top frame first, then the most relevant form.
 - Pressing Enter with nothing selected closed the popup. It no longer does.
@@ -33,7 +33,7 @@ This repository does **not** contain Apple's code. `build.mjs` downloads the off
 - Removed the "Open This Page in Safari" rows.
 
 **Strong passwords, without the Passwords app**
-- On sign-up and change-password fields, the in-page list and the popup offer **Use Strong Password**.
+- On sign-up and change-password fields, the in-page list and the popup offer **Use Strong Password**. They show the password before you pick it, and that's the one that gets filled.
 - Passwords are generated locally with `crypto.getRandomValues` in Safari's format (`xxxxxx-xxxxxx-xxxxxx`, about 71 bits). When the site's [`passwordrules`](https://developer.apple.com/password-rules/) or `maxlength` don't allow that format, a compliant password is generated instead.
 - The password and confirm fields are filled through Apple's own fill path. The extension's existing save-on-submit flow then stores the password in iCloud Keychain.
 - The last generated password for each site stays in session memory until the browser quits. The popup shows it blurred with a **Copy** button, in case a site's submit isn't detected.
@@ -41,6 +41,11 @@ This repository does **not** contain Apple's code. `build.mjs` downloads the off
 
 **In-page list and bug fixes**
 - Opaque native dropdown instead of the translucent macOS panel. The dark-mode colors now update correctly when the theme changes.
+- Placed like Safari's AutoFill menu: as wide as the field (up to 440 px), just below it, above it when there's more room there, and always inside the window. Apple's list was as narrow as its longest name and could run off the bottom or right edge.
+- Each account shows a key, the username and the website on its own line. The selected row uses the macOS highlight, and the header stays put while a long list scrolls.
+- The list showed once and never again on pages that replace their field when you click it (x.com, Roblox), and on any page with a second login form. Fixed.
+- On pages whose fields sit in a shadow root (Reddit), the list stayed open over the password field after you clicked away, and typing didn't narrow it. Fixed.
+- Sign-up forms with a single password field and fields for your name or birthday (Facebook) were read as logins, so they offered your accounts instead of a strong password. Fixed.
 - The list ran a do-nothing check every few milliseconds while it was open. That busy loop is gone.
 - Usernames containing `&`, `#` or `%` broke the list. Fixed.
 - Apple's build calls `parsePasswordRules` but never ships it, so reading a form threw on any page whose password field has a `passwordrules` attribute. That call is now guarded.

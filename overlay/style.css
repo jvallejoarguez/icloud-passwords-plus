@@ -2,7 +2,7 @@
    The scripts set data-os on <html>; macOS is the default and Windows 11 (Fluent) overrides it below. */
 :root {
   --font: 13px/1.38 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
   --surface: light-dark(#ffffff, #202125);
   --text: light-dark(rgba(0, 0, 0, 0.85), rgba(255, 255, 255, 0.88));
   --text-secondary: light-dark(rgba(0, 0, 0, 0.5), rgba(255, 255, 255, 0.55));
@@ -14,11 +14,19 @@
   --accent-text: #ffffff;
   --danger: light-dark(#ff3b30, #ff453a);
   --radius: 6px;
+  --row-radius: 6px;
+  --row-inline-padding: 8px;
+  --list-inset: 5px;
   --focus-ring: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
   /* The highlighted row is a menu selection on macOS: accent fill, white text. */
   --active: var(--accent);
   --active-text: #ffffff;
   --active-text-secondary: rgba(255, 255, 255, 0.82);
+  --tile: light-dark(#ececef, rgba(255, 255, 255, 0.1));
+  --tile-glyph: light-dark(#6e6e73, #c7c7cc);
+  --strong-tile: light-dark(#e2edff, rgba(76, 157, 255, 0.22));
+  --active-tile: rgba(255, 255, 255, 0.2);
+  --active-tile-glyph: #ffffff;
   --caption-size: 11px;
   --detail-size: 11.5px;
 }
@@ -36,11 +44,17 @@
   --accent-text: light-dark(#ffffff, #000000);
   --danger: light-dark(#c42b1c, #ff99a4);
   --radius: 4px;
+  --row-radius: 4px;
   --focus-ring: 0 0 0 2px var(--text);
   /* On Windows the row gets a subtle fill and an accent pill, as in a Fluent list. */
   --active: var(--hover);
   --active-text: var(--text);
   --active-text-secondary: var(--text-secondary);
+  --tile: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.08));
+  --tile-glyph: var(--text-secondary);
+  --strong-tile: color-mix(in srgb, var(--accent) 18%, transparent);
+  --active-tile: var(--tile);
+  --active-tile-glyph: var(--tile-glyph);
   --caption-size: 12px;
   --detail-size: 12px;
 }
@@ -250,139 +264,186 @@ ul.credential-list {
   list-style: none;
 }
 .popup ul.credential-list {
-  margin: 4px -8px 0;
+  margin: 4px calc(-14px + var(--list-inset)) 0;
 }
 .credential-list li {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 36px;
-  padding: 4px 10px;
+  min-height: 28px;
+  padding: 4px var(--row-inline-padding);
   box-sizing: border-box;
-  border-radius: var(--radius);
-}
-.popup .credential-list li {
-  margin: 0 2px;
+  border-radius: var(--row-radius);
 }
 .credential-list li.selectable.active {
-  position: relative;
   color: var(--active-text);
   background: var(--active);
   --text-secondary: var(--active-text-secondary);
 }
-[data-os="windows"] .credential-list li.selectable.active::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0;
-  top: calc(50% - 8px);
-  width: 3px;
-  height: 16px;
-  border-radius: 2px;
-  background: var(--accent);
+/* The Fluent accent pill is a background layer: ::before and ::after hold the key tile. */
+[data-os="windows"] .credential-list li.selectable.active {
+  background:
+    linear-gradient(var(--accent), var(--accent)) left center / 3px 16px no-repeat,
+    var(--active);
 }
-.credential-list li.credential img {
-  flex: none;
-  width: 9px;
-  height: 17px;
-  padding: 0 3px;
-}
-.dark .credential-list li.credential img {
-  filter: invert(1);
-}
-:root:not([data-os="windows"]) .credential-list li.credential.active img {
-  filter: brightness(0) invert(1);
-  opacity: 0.9;
-}
-.credential-list li.credential > div,
-.credential-list li.credential > p {
-  min-width: 0;
-}
-/* The popup puts name and site directly in the row: stack them next to the icon. */
-.popup .credential-list li.credential {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-content: center;
-  gap: 0 10px;
-  padding-block: 5px;
-  line-height: 1.3;
-}
-.popup .credential-list li.credential img {
-  grid-row: span 2;
-  align-self: center;
-}
-.credential-list li.credential .name,
-.credential-list li.credential .website,
-.credential-list li .totpwebsite {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.credential-list li.credential .name {
-  font-size: inherit;
-}
-.credential-list li.credential .name.no-user-name {
-  color: var(--text-secondary);
-  font-style: italic;
-}
-.credential-list li.credential .website {
-  color: var(--text-secondary);
-  font-size: var(--detail-size);
-}
-.credential-list li.open-password-manager,
-.credential-list li.strong-password:not(.credential) {
-  color: var(--text);
-}
-/* A separator above the last row that stays put while the row itself highlights. */
-.popup .credential-list li.open-password-manager {
-  position: relative;
-  margin-top: 9px;
-}
-.popup .credential-list li.open-password-manager::after {
-  content: "";
-  position: absolute;
-  inset: -5px 0 auto;
-  border-top: 1px solid var(--separator);
-}
-.popup .credential-list li.strong-password:not(.active) {
-  color: var(--accent);
-}
-.popup .credential-list li.strong-password {
-  font-weight: 500;
-}
-.credential-list li.open-password-manager p.subtitle {
-  color: var(--text-secondary);
-  font-size: var(--detail-size);
-}
-.credential-list li .menuIcon {
-  width: 18px;
-  height: 18px;
+[data-os="windows"] .credential-list li.selectable.active:dir(rtl) {
+  background-position: right center, 0 0;
 }
 .credential-list br {
   display: none;
 }
 
+/* Accounts, verification codes and the strong password: a key tile, then one to three lines of text. */
+.credential-list li.credential {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 0 10px;
+  align-content: center;
+  min-height: 42px;
+  padding-block: 5px;
+}
+.credential-list li.credential > img {
+  display: none;
+}
+.credential-list li.credential::before {
+  content: "";
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--tile);
+}
+.credential-list li.credential::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  inset-inline-start: calc(var(--row-inline-padding) + 6px);
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  background: var(--tile-glyph);
+  -webkit-mask: url(images/key-glyph.svg) center / contain no-repeat;
+  mask: url(images/key-glyph.svg) center / contain no-repeat;
+}
+.credential-list li.credential > :not(img) {
+  grid-column: 2;
+  min-width: 0;
+}
+.credential-list li.credential.active::before {
+  background: var(--active-tile);
+}
+.credential-list li.credential.active::after {
+  background: var(--active-tile-glyph);
+}
+.credential-list li.credential .name,
+.credential-list li.credential .website,
+.credential-list li.credential .password,
+.credential-list li .totpwebsite {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.credential-list li.credential .name,
+.credential-list li .totpwebsite {
+  font-size: inherit;
+  font-weight: 500;
+  line-height: 1.31;
+}
+.credential-list li.credential .name.no-user-name {
+  color: var(--text-secondary);
+  font-weight: 400;
+  font-style: italic;
+}
+.credential-list li.credential .website {
+  color: var(--text-secondary);
+  font-size: var(--detail-size);
+  line-height: 1.3;
+}
+.credential-list li.credential.active .website,
+.credential-list li.credential.active .name.no-user-name {
+  color: var(--active-text-secondary);
+}
+
+/* Use Strong Password: the password itself, in a monospaced face so it's easy to read back. */
+.credential-list li.strong-password::before {
+  background: var(--strong-tile);
+}
+.credential-list li.strong-password::after {
+  background: var(--accent);
+}
+.credential-list li.strong-password .password {
+  margin: 1px 0;
+  font: 500 12.5px/17px var(--mono);
+  letter-spacing: 0.01em;
+}
+.credential-list li.strong-password.active .password {
+  color: var(--active-text);
+}
+
+.credential-list li.open-password-manager {
+  position: relative;
+  margin-top: 9px;
+}
+.credential-list li.open-password-manager:first-child {
+  margin-top: 0;
+}
+.credential-list li.open-password-manager::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  inset-inline: var(--row-inline-padding);
+  border-top: 1px solid var(--separator);
+}
+.credential-list li.open-password-manager:first-child::before {
+  display: none;
+}
+.credential-list li.open-password-manager p.subtitle {
+  color: var(--text-secondary);
+  font-size: var(--detail-size);
+}
+.credential-list li.open-password-manager.active p.subtitle {
+  color: var(--active-text-secondary);
+}
+.credential-list li .menuIcon {
+  width: 18px;
+  height: 18px;
+}
+
 /* ---------- In-page completion list ---------- */
-/* Rows are full-bleed: the iframe is sized from the rows' own widths and heights. */
 .completionList .box {
   display: block;
   padding: 0;
 }
-.completionList .credential-list li {
-  border-radius: 0;
-  padding-inline: 12px;
+.completionList ul.credential-list {
+  padding: var(--list-inset);
+}
+/* The pairing prompt sizes the list from its own box. */
+.completionList ul.credential-list:has(#needToPairMessageBox) {
+  padding: 0;
 }
 .completionList .credential-list li.iCloudPasswords {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   min-height: 0;
+  margin-top: calc(-1 * var(--list-inset));
+  padding-top: calc(3px + var(--list-inset));
+  border-radius: 0;
+  background: var(--surface);
   gap: 6px;
-  padding: 6px 12px 3px;
+  padding: 3px var(--row-inline-padding) 4px;
   color: var(--text-secondary);
   font-size: var(--caption-size);
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 .completionList .credential-list li.iCloudPasswords .fromiCloudPasswordsMenuIcon {
   width: 14px;
   height: 14px;
-  opacity: 0.85;
+  opacity: 0.8;
 }
 .completionList .credential-list li.iCloudPasswords .dismiss {
   width: 16px;
@@ -399,37 +460,30 @@ ul.credential-list {
 .completionList .credential-list li.iCloudPasswords .dismiss:hover {
   opacity: 1;
 }
-/* macOS menus inset the selection: draw it behind the row so the row keeps its measured size. */
-:root:not([data-os="windows"]) .completionList .credential-list li.selectable.active {
-  isolation: isolate;
-  background: none;
-}
-:root:not([data-os="windows"]) .completionList .credential-list li.selectable.active::before {
-  content: "";
-  position: absolute;
-  inset: 0 5px;
-  z-index: -1;
-  border-radius: 5px;
-  background: var(--active);
-}
-.completionList .credential-list li.strong-password .name {
-  font-weight: 500;
-}
-.completionList .credential-list li.open-password-manager {
-  border-top: 1px solid var(--separator);
+/* Keyboard selection scrolls rows into view below the pinned header. */
+html:has(> body.completionList) {
+  scroll-padding-top: 30px;
 }
 /* Measurement pass used to size the iframe. */
 .credential-list.inline li {
-  display: inline-flex;
   width: max-content;
 }
+.credential-list.inline li:not(.credential) {
+  display: inline-flex;
+}
+.credential-list.inline li.credential {
+  display: inline-grid;
+}
 
-body.dark.visibleScroller::-webkit-scrollbar {
+body.visibleScroller::-webkit-scrollbar {
   width: 14px;
 }
-body.dark.visibleScroller::-webkit-scrollbar-thumb {
+body.visibleScroller::-webkit-scrollbar-thumb {
   border: 4px solid transparent;
   border-radius: 7px;
+  background: rgba(0, 0, 0, 0.22) padding-box;
+}
+body.dark.visibleScroller::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.28) padding-box;
 }
 
@@ -437,21 +491,32 @@ body.dark.visibleScroller::-webkit-scrollbar-thumb {
 #needToPairMessageBox {
   display: none;
   align-items: center;
-  gap: 10px;
-  width: 290px;
+  gap: 12px;
+  width: 300px;
   padding: 8px 10px;
+}
+/* The prompt can be narrower than the list, so the hover tint covers the whole list. */
+.credential-list li#needToPairMessageBox.active {
+  color: var(--text);
+  background: none;
+  --text-secondary: inherit;
+}
+body.completionList:has(#needToPairMessageBox.active) {
+  background: var(--hover);
 }
 #needToPairMessageBox .imageContainer img {
   display: block;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
 }
 #needToPairMessageBox #needToPairTitle {
   font-weight: 600;
 }
 #needToPairMessageBox #needToPairMessage {
+  margin-top: 1px;
   color: var(--text-secondary);
   font-size: 12px;
+  line-height: 1.35;
   white-space: normal;
 }
 
@@ -473,8 +538,11 @@ body.dark.visibleScroller::-webkit-scrollbar-thumb {
     background: Highlight;
     --text-secondary: HighlightText;
   }
-  .credential-list li.selectable.active::before {
-    display: none;
+  .credential-list li.credential.active::before {
+    background: none;
+  }
+  .credential-list li.credential.active::after {
+    background: HighlightText;
   }
   :focus-visible {
     outline: 2px solid Highlight;

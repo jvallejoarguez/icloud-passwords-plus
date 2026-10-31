@@ -1,5 +1,5 @@
 diff --git a/background.js b/background.js
-index 67a5d47..8bfca21 100644
+index 67a5d47..3a5e3de 100644
 --- a/background.js
 +++ b/background.js
 @@ -1482,7 +1482,7 @@ function domainsForDisplayFromUsernamesAndDomains(e, s) {
@@ -20,7 +20,15 @@ index 67a5d47..8bfca21 100644
          this.#re(e);
          break;
        case "getContextAndMetadataFromContent":
-@@ -2921,7 +2923,7 @@ async function sendMessageToCompletionList(e) {
+@@ -2627,6 +2629,7 @@ class CompletionListCoordinator {
+             url: e.url,
+             textFieldMetadata: e.textFieldMetadata,
+             formMetadata: e.formMetadata,
++            suggestedPassword: e.suggestedPassword,
+             presetUserName: e.presetUserName,
+             hostname: e.hostname,
+             canFillOneTimeCodes: canFillOneTimeCodes(),
+@@ -2921,7 +2924,7 @@ async function sendMessageToCompletionList(e) {
  }
  function onSetUpTOTPContextMenuClicked(e, s) {
    if (g_theState !== ContextState.SessionKeySet)
@@ -29,7 +37,7 @@ index 67a5d47..8bfca21 100644
    else {
      const s = new URL(e.pageUrl);
      s.hostname, e.menuItemId, setUpTOTP(s.hostname, e.menuItemId);
-@@ -2933,6 +2935,7 @@ function connectToBackgroundNativeAppAndSetUpListeners() {
+@@ -2933,6 +2936,7 @@ function connectToBackgroundNativeAppAndSetUpListeners() {
      (g_localizer = new Localizer(g_nativeAppCapabilities)),
      (g_secretSession = new SecretSession(g_nativeAppCapabilities)),
      chrome.runtime.onMessage.addListener((e, s, r) => {
@@ -37,7 +45,7 @@ index 67a5d47..8bfca21 100644
        const i = s.tab.id,
          n = s.frameId,
          o = new URL(s.url);
-@@ -3066,6 +3069,11 @@ function connectToBackgroundNativeAppAndSetUpListeners() {
+@@ -3066,6 +3070,11 @@ function connectToBackgroundNativeAppAndSetUpListeners() {
            case "getCapabilities":
              r(g_nativeAppCapabilities);
              break;
@@ -49,7 +57,7 @@ index 67a5d47..8bfca21 100644
            case "readyToReceiveMessages":
              g_tabMonitor.frameIsReadyToReceiveMessages(i, n);
              break;
-@@ -3169,6 +3177,7 @@ function connectToBackgroundNativeAppAndSetUpListeners() {
+@@ -3169,6 +3178,7 @@ function connectToBackgroundNativeAppAndSetUpListeners() {
                    else s = RememberIC.UnknownPage;
                  });
                  const e = !!m.RequiresUserAuthenticationToFill;
@@ -57,7 +65,7 @@ index 67a5d47..8bfca21 100644
                  sendMessageToPopupAndCompletionList({
                    from: "background",
                    subject: "users",
-@@ -3184,6 +3193,7 @@ function connectToBackgroundNativeAppAndSetUpListeners() {
+@@ -3184,6 +3194,7 @@ function connectToBackgroundNativeAppAndSetUpListeners() {
                  break;
                }
                case QueryStatus.NoResults:
@@ -65,7 +73,7 @@ index 67a5d47..8bfca21 100644
                  sendMessageToPopupAndCompletionList({
                    from: "background",
                    subject: "users",
-@@ -3210,17 +3220,19 @@ function connectToBackgroundNativeAppAndSetUpListeners() {
+@@ -3210,17 +3221,19 @@ function connectToBackgroundNativeAppAndSetUpListeners() {
                  const s = e.url,
                    r = entriesFromLoginNames4URLData(m).find((e) => e.sites.includes(s));
                  r &&
@@ -87,7 +95,7 @@ index 67a5d47..8bfca21 100644
                  break;
                default:
                  STATUSErrorReturned(m.STATUS);
-@@ -3307,7 +3319,7 @@ async function sendUsernameAndPasswordToFrameForFilling(s, r, i, n, o, l) {
+@@ -3307,7 +3320,7 @@ async function sendUsernameAndPasswordToFrameForFilling(s, r, i, n, o, l) {
        updateLastUsedUsernameForDomain(l ?? i.hostname ?? i, n);
      }
    } catch (s) {
@@ -96,7 +104,7 @@ index 67a5d47..8bfca21 100644
    }
  }
  function updateLastUsedUsernameForDomain(e, s) {
-@@ -3365,6 +3377,7 @@ function handleGetOneTimeCodesCommand(e) {
+@@ -3365,6 +3378,7 @@ function handleGetOneTimeCodesCommand(e) {
    let i = s.STATUS;
    if (i !== QueryStatus.Success)
      return (
@@ -104,7 +112,7 @@ index 67a5d47..8bfca21 100644
        i !== QueryStatus.NoResults && STATUSErrorReturned(i),
        void sendMessageToPopupAndCompletionList({
          from: "background",
-@@ -3374,7 +3387,8 @@ function handleGetOneTimeCodesCommand(e) {
+@@ -3374,7 +3388,8 @@ function handleGetOneTimeCodesCommand(e) {
        })
      );
    let n = s.Entries;
@@ -114,7 +122,7 @@ index 67a5d47..8bfca21 100644
      sendMessageToPopupAndCompletionList({
        from: "background",
        subject: "oneTimeCodes",
-@@ -3536,8 +3550,12 @@ async function getCurrentActiveTabAndItsFrames() {
+@@ -3536,8 +3551,12 @@ async function getCurrentActiveTabAndItsFrames() {
  function canFillOneTimeCodes() {
    return (g_nativeAppCapabilities || DefaultCapabilities).canFillOneTimeCodes;
  }
@@ -128,7 +136,7 @@ index 67a5d47..8bfca21 100644
      e.onMessage.addListener(function (s) {
        switch (s.subject) {
          case "getInitialPopupState":
-@@ -3574,8 +3592,7 @@ function setUpPortToPopup(e) {
+@@ -3574,8 +3593,7 @@ function setUpPortToPopup(e) {
        }
      }),
      e.onDisconnect.addListener(function () {
@@ -138,7 +146,7 @@ index 67a5d47..8bfca21 100644
      }),
      sendMessageToPopup({ subject: "hello", capabilities: g_nativeAppCapabilities });
  }
-@@ -3586,7 +3603,7 @@ setUpEventListners(),
+@@ -3586,7 +3604,7 @@ setUpEventListners(),
      : (chrome.storage.local.get("hideUnsupportedOSPrompt", function (e) {
          e.hideUnsupportedOSPrompt ||
            (chrome.storage.local.set({ hideUnsupportedOSPrompt: 1 }),
@@ -147,7 +155,7 @@ index 67a5d47..8bfca21 100644
        }),
        setGlobalState(ContextState.IncompatibleOS)),
    chrome.windows.onFocusChanged.addListener(async (e) => {
-@@ -3627,3 +3644,185 @@ CompletionListCoordinator.listenForTabEvents(),
+@@ -3627,3 +3645,185 @@ CompletionListCoordinator.listenForTabEvents(),
          e.name;
      }
    });
@@ -334,30 +342,31 @@ index 67a5d47..8bfca21 100644
 +  chrome.storage.session.set({ agentConnected: !1 }),
 +  agentConnect();
 diff --git a/completion_list.js b/completion_list.js
-index b1b5ab2..963f020 100644
+index b1b5ab2..df9af50 100644
 --- a/completion_list.js
 +++ b/completion_list.js
-@@ -366,6 +366,7 @@ let g_presetUserName,
+@@ -366,6 +366,8 @@ let g_presetUserName,
    g_canFillOneTimeCodes = !1,
    g_isIncognito = !1,
    g_oneTimeCodes = [],
 +  g_state = null,
++  g_suggestedPassword = null,
    g_extensionSettings = new ExtensionSettings(!0);
  const RequestDataState = { DoNotRequest: 0, WillOrAreRequesting: 1, RequestReturnedData: 2 };
  let g_requestOneTimeCodesState = RequestDataState.DoNotRequest,
-@@ -480,8 +481,9 @@ function showChoices(e, t, n, o, s, i, a, r, l, c, d, g, u) {
+@@ -480,8 +482,9 @@ function showChoices(e, t, n, o, s, i, a, r, l, c, d, g, u) {
    }
    for (const e of w) m.appendChild(e);
    for (const e of S) m.appendChild(e);
 -  const b = capabilitiesDeclaresMacOS(g_capabilities);
 -  if (b && g) for (const e of strongPasswordSuggestionListItems(s)) m.appendChild(e);
-+  // Only paired sessions can save what we generate.
-+  if (g && g_state === ContextState.SessionKeySet)
++  // Only paired sessions can save what we generate, and only if the field's rules allow a password at all.
++  if (g && g_state === ContextState.SessionKeySet && g_suggestedPassword)
 +    for (const e of strongPasswordSuggestionListItems(s)) m.appendChild(e);
    else if (m.children.length || isStringEmpty(c)) {
      const e = !m.children.length;
      m.appendChild(newOpenPasswordManagerButtonListItem(e, s));
-@@ -493,6 +495,7 @@ function showChoices(e, t, n, o, s, i, a, r, l, c, d, g, u) {
+@@ -493,6 +496,7 @@ function showChoices(e, t, n, o, s, i, a, r, l, c, d, g, u) {
        : (document.body.style.overflowY = "initial"),
      platformScrollbarWidth() > 0 && document.body.classList.add("visibleScroller"),
      m.children.length > 0 && m.insertBefore(iCloudPasswordsListItem(), m.children[0]),
@@ -365,7 +374,7 @@ index b1b5ab2..963f020 100644
      resizeCompletionList(calculateFittingSizeOfCompletionList(m));
  }
  function addOneTimeCodeItemsToCompletionList(e, t, n) {
-@@ -547,6 +550,18 @@ function gotOneTimeCodeChoices(e) {
+@@ -547,6 +551,18 @@ function gotOneTimeCodeChoices(e) {
      (g_requestOneTimeCodesState = RequestDataState.RequestReturnedData),
      populateCompletionListWithCachedContentIfReady();
  }
@@ -384,9 +393,35 @@ index b1b5ab2..963f020 100644
  function scrollbarWidth() {
    return platformScrollbarWidth() > 0 ? 18 : 0;
  }
-@@ -669,48 +684,24 @@ function iCloudPasswordsListItem() {
+@@ -568,15 +584,17 @@ function calculateFittingSizeOfCompletionList(e) {
+     e > t && (t = e);
+   }
+   e.classList.remove("inline");
++  const s = getComputedStyle(e),
++    i = parseFloat(s.paddingLeft) + parseFloat(s.paddingRight);
+   let n = e.offsetHeight,
+     o = 0;
+-  if (e.querySelectorAll(".credential").length > 4) {
+-    (n =
+-      parseFloat(e.children[0].getBoundingClientRect().height) +
+-      4.5 * parseFloat(e.children[1].getBoundingClientRect().height)),
+-      (o = scrollbarWidth());
++  const a = e.querySelectorAll(".credential");
++  // Past four accounts, show four and a half so it's clear the list scrolls.
++  if (a.length > 4) {
++    const t = a[4].getBoundingClientRect();
++    (n = Math.ceil(t.top + t.height / 2 - e.getBoundingClientRect().top)), (o = scrollbarWidth());
+   }
+-  return { width: Math.max(t + o, 200), height: n };
++  return { width: Math.max(t + i + o, 240), height: n };
+ }
+ function resizeCompletionList(e) {
+   sendMessageToBackgroundPage({
+@@ -668,49 +686,29 @@ function iCloudPasswordsListItem() {
+     e
    );
  }
++// Shows the password it will fill, like Safari's and Chrome's suggestions, with where it's saved underneath.
  function strongPasswordSuggestionListItems(e) {
 -  let t = document.createElement("li");
 -  t.classList.add("strongPasswordSuggestion"),
@@ -435,9 +470,11 @@ index b1b5ab2..963f020 100644
 +  let n = document.createElement("p");
 +  n.classList.add("name"), (n.textContent = g_localizer.getMessage("useStrongPassword"));
 +  let o = document.createElement("p");
-+  o.classList.add("website"), (o.textContent = g_localizer.getMessage("useStrongPasswordDetail"));
++  o.classList.add("password"), (o.textContent = g_suggestedPassword);
++  let s = document.createElement("p");
++  s.classList.add("website"), (s.textContent = g_localizer.getMessage("useStrongPasswordDetail"));
 +  let r = document.createElement("div");
-+  r.append(n, o),
++  r.append(n, o, s),
 +    t.appendChild(r),
 +    addEffectiveClickEventListener(t, () => {
 +      sendMessageToBackgroundPage({
@@ -445,13 +482,14 @@ index b1b5ab2..963f020 100644
 +        subject: "fillGeneratedPassword",
 +        tabId: g_tabId,
 +        frameId: g_frameId,
++        password: g_suggestedPassword,
 +      });
 +    });
 +  return [t, newOpenPasswordManagerButtonListItem(!1, e)];
  }
  function updateTheme(e) {
    let t = document.body.querySelector(".fromiCloudPasswordsMenuIcon");
-@@ -724,6 +715,7 @@ function clearCredentialListContents() {
+@@ -724,6 +722,7 @@ function clearCredentialListContents() {
    let e = document.getElementById("credentialList");
    for (; e.firstChild; ) e.removeChild(e.lastChild);
  }
@@ -459,7 +497,7 @@ index b1b5ab2..963f020 100644
  document.documentElement.addEventListener("keydown", keyHandler);
  const CompletionListActionWhenUnpaired = {
    OpenExtensionPopup: "OpenExtensionPopup",
-@@ -766,7 +758,8 @@ function messageBoxToExplainPINPairing(e, t) {
+@@ -766,7 +765,8 @@ function messageBoxToExplainPINPairing(e, t) {
    return (r.id = "needToPairMessage"), (r.textContent = t), i.appendChild(r), n.appendChild(i), n;
  }
  function updateCompletionList(e, t, n) {
@@ -469,8 +507,18 @@ index b1b5ab2..963f020 100644
      if (!isStringEmpty(t.ControlValue)) return;
      const e = completionListActionWhenUnpaired();
      let n,
+@@ -881,7 +881,8 @@ function setUpPortToBackgroundPageIfNeeded() {
+             (g_hostname = e.hostname),
+             (g_presetUserName = e.presetUserName),
+             (g_canFillOneTimeCodes = e.canFillOneTimeCodes),
+-            (g_isIncognito = e.isIncognito);
++            (g_isIncognito = e.isIncognito),
++            (g_suggestedPassword = e.suggestedPassword || null);
+           updateCompletionList(e.state, e.textFieldMetadata, e.formMetadata);
+           break;
+         case "users":
 diff --git a/content_script.js b/content_script.js
-index 964b8d0..affac45 100644
+index 964b8d0..d73b804 100644
 --- a/content_script.js
 +++ b/content_script.js
 @@ -1477,7 +1477,7 @@ class PasswordRuleSet {
@@ -497,7 +545,7 @@ index 964b8d0..affac45 100644
      const e = parsePasswordRules(a?.ControlPasswordRules, !1);
      c = new PasswordRuleSet(e);
    }
-@@ -3316,6 +3317,25 @@ class FormMetadata {
+@@ -3316,6 +3317,40 @@ class FormMetadata {
          this._cachedElementPatternMatch(e, "_usernameFieldPatternMatch", "usernameFieldLabelPatternMatchers")
      );
    }
@@ -520,10 +568,25 @@ index 964b8d0..affac45 100644
 +      )
 +    );
 +  }
++  _looksLikePersonalDetailsField(e) {
++    if ("INPUT" !== e.tagName || !e.isVisible()) return !1;
++    const t = (e.getAttribute("autocomplete") || "").toLowerCase().split(/\s+/);
++    if (t.some((e) => /^(name|given-name|additional-name|family-name|bday(-day|-month|-year)?)$/.test(e))) return !0;
++    const o = [e.getAttribute("aria-label"), e.placeholder, e.name, e.id, ...[...(e.labels || [])].map((e) => e.textContent)];
++    for (const t of (e.getAttribute("aria-labelledby") || "").split(/\s+/))
++      t && o.push(e.ownerDocument.getElementById(t)?.textContent);
++    return o.some(
++      (e) =>
++        e &&
++        /\b(first|last|given|family|full|sur)[\s_-]?name\b|\bsurname\b|date of birth|birthday|\bnombre\b(?! de usuario)|\bapellidos?\b|fecha de nacimiento|\bpr[ée]nom\b|nom de famille|vorname|nachname|geburtsdatum|sobrenome|cognome|data di nascita|data de nascimento/i.test(
++          e,
++        ),
++    );
++  }
    _isLabeledLoginField(e) {
      return (
        !!this._isAutoFillableTextField(e) &&
-@@ -3878,7 +3898,8 @@ class FormMetadata {
+@@ -3878,7 +3913,8 @@ class FormMetadata {
        e.readOnly && (l.ControlIsReadOnly = !0),
        this._isTextField(e) && (l.ControlIsTextField = !0),
        this._isSecureTextField(e) && (l.ControlIsSecureTextField = !0),
@@ -533,7 +596,26 @@ index 964b8d0..affac45 100644
        this._elementDisallowsAutocomplete(e) && (l.DisallowsAutocomplete = !0),
        this._isAutofocusedTextField(e) && (l.ControlIsAutofocusedTextField = !0),
        (l.ControlAutoFillButtonType = e.autofillButtonType),
-@@ -15653,7 +15674,7 @@ class CompletionListLayoutController {
+@@ -4754,6 +4790,18 @@ class FormMetadata {
+         }
+       else a.AutoFillFormType = 2;
+     } else 0 !== y.length && (a.AutoFillFormType = 2);
++    // Sign-up forms whose only button says "Submit" (Facebook) score as logins. A login never asks for your name or
++    // birthday, so one password next to fields like those is a new account, unless the site says it's the current one.
++    3 === a.AutoFillFormType &&
++      1 === y.length &&
++      !/\bcurrent-password\b/i.test(y[0].getAttribute("autocomplete") || "") &&
++      M.some(
++        (e, t) =>
++          e !== y[0] &&
++          a.FormControls[t]?.ControlUniqueID !== a.UsernameElementUniqueID &&
++          this._looksLikePersonalDetailsField(e),
++      ) &&
++      (a.AutoFillFormType = WBSAutoFillFormTypeNewAccount);
+     if (1 === a.AutoFillFormType && this._shouldDetectStandaloneUserNameFields()) {
+       var J = null,
+         $ = null,
+@@ -15653,7 +15701,7 @@ class CompletionListLayoutController {
      let c;
      try {
        c = chrome.runtime.getURL(
@@ -542,12 +624,20 @@ index 964b8d0..affac45 100644
        );
      } catch (e) {
        return void (isExtensionContextInvalidatedError(e) && cleanUpGlobalState());
-@@ -15672,15 +15693,12 @@ class CompletionListLayoutController {
+@@ -15667,20 +15715,19 @@ class CompletionListLayoutController {
+       this.#ie.style.setProperty("z-index", "2147483647", "important"),
+       this.#ie.style.setProperty("padding", "0px", "important"),
+       this.#ie.style.setProperty("margin", "0px", "important"),
+-      this.#ie.style.setProperty("border-radius", "8px", "important"),
++      this.#ie.style.setProperty("border-radius", "10px", "important"),
+       this.#ie.style.setProperty("position", "fixed", "important"),
        this.#ie.style.setProperty("color-scheme", "normal", "important"),
        this.#ie.style.setProperty(
          "box-shadow",
 -        "0 2px 4px 0 rgba(0, 0, 0, 0.15), 0 8px 15px 6px rgba(0, 0, 0, 0.18)",
-+        "0 1px 2px rgba(0, 0, 0, 0.18), 0 6px 18px 2px rgba(0, 0, 0, 0.16)",
++        s
++          ? "0 2px 6px rgba(0, 0, 0, 0.35), 0 12px 32px rgba(0, 0, 0, 0.45)"
++          : "0 2px 6px rgba(0, 0, 0, 0.08), 0 12px 32px rgba(0, 0, 0, 0.16)",
          "important",
        ),
        this.#ie.style.setProperty("border", `1px solid ${this.#ue(s)}`, "important"),
@@ -560,7 +650,7 @@ index 964b8d0..affac45 100644
      let d = Math.round(e.y + e.height) + "px",
        u = Math.round(e.x) + "px";
      this.#ie.style.setProperty("top", d, "important"),
-@@ -15700,23 +15718,23 @@ class CompletionListLayoutController {
+@@ -15700,23 +15747,49 @@ class CompletionListLayoutController {
    async updateColorScheme(e) {
      if (this.#ie) {
        this.#ie.style.setProperty("border", `1px solid ${this.#ue(e)}`, "important"),
@@ -589,11 +679,77 @@ index 964b8d0..affac45 100644
    }
    #ue(e) {
 -    return e ? "rgba(0, 0, 0, 0.9)" : "rgba(0, 0, 0, 0.2)";
-+    return e ? "rgba(255, 255, 255, 0.12)" : "rgba(0, 0, 0, 0.1)";
++    return e ? "rgba(255, 255, 255, 0.14)" : "rgba(0, 0, 0, 0.12)";
++  }
++  // Like Safari and Chrome: at least as wide as the field, just below it with a small gap, above it when there's
++  // more room there, and never past the window's edges. Only x, y, width and height of the rect are frame-adjusted.
++  #listSize = null;
++  #placement() {
++    const e = this.#Z,
++      t = this.#listSize,
++      o = 4,
++      r = 8,
++      n = Math.max(0, window.innerWidth - 2 * r - 2),
++      i = Math.min(Math.max(Math.min(t.width, 440), Math.min(e.width, 440)), n),
++      a = e.y + e.height,
++      s = window.innerHeight - a - o - r - 2,
++      l = e.y - o - r - 2,
++      c = t.height > s && l > s,
++      d = Math.max(0, Math.min(t.height, c ? l : s));
++    return {
++      width: i,
++      height: d,
++      top: Math.round(c ? e.y - o - d - 2 : a + o),
++      left: Math.round(Math.max(r, Math.min(e.x, window.innerWidth - r - i - 2))),
++    };
++  }
++  #applyPlacement(e) {
++    this.#ie.style.setProperty("top", e.top + "px", "important"),
++      this.#ie.style.setProperty("left", e.left + "px", "important");
    }
    #le(e) {
      e === this.#Y && (this.#Y = null);
-@@ -15793,7 +15811,7 @@ class CompletionListLayoutController {
+@@ -15753,29 +15826,22 @@ class CompletionListLayoutController {
+     this.destroyCompletionList(e.options);
+   }
+   #Ce(e) {
+-    const t = e.positioningRect;
+-    this.#Z = t;
+-    let o = Math.round(t.y + t.height) + "px",
+-      r = Math.round(t.x) + "px";
+-    if (o !== this.#ee || r !== this.#te) {
+-      const e = this.#ie;
+-      e && (e.style.setProperty("top", o, "important"), e.style.setProperty("left", r, "important")),
+-        (this.#ee = o),
+-        (this.#te = r);
+-    }
++    if (((this.#Z = e.positioningRect), !this.#ie || !this.#listSize || !this.isVisible)) return;
++    const t = this.#placement();
++    Math.abs(t.height - parseFloat(this.#ie.style.height)) > 1 || Math.abs(t.width - parseFloat(this.#ie.style.width)) > 1
++      ? this.#Fe(this.#listSize)
++      : this.#applyPlacement(t);
+   }
+   #Fe(e) {
+     const t = e.width,
+       o = e.height;
+     if (!this.#ie || !this.#ae) return;
+     if ((this.#ne && this.#de(), 0 === t || 0 === o)) return void this.hideCompletionList();
+-    const r = this.#Z.bottom,
+-      n = Math.floor(window.innerHeight - r - 24),
+-      i = Math.min(o, n) + "px",
+-      a = t + "px",
+-      s =
+-        (CSS.supports("backdrop-filter", "none"),
+-        { height: i, width: a, opacity: "1", visibility: "visible" });
++    this.#listSize = { width: t, height: o };
++    const r = this.#placement();
++    if (r.height < 20) return void this.hideCompletionList();
++    this.#applyPlacement(r);
++    const s = { height: r.height + "px", width: r.width + "px", opacity: "1", visibility: "visible" };
+     this.#ie.style.setProperty("height", s.height, "important"),
+       this.#ae.style.setProperty("height", s.height, "important"),
+       this.#ie.style.setProperty("width", s.width, "important"),
+@@ -15793,7 +15859,7 @@ class CompletionListLayoutController {
      return !0;
    }
    #we(e) {
@@ -602,7 +758,7 @@ index 964b8d0..affac45 100644
      getComputedStyle(this.#ie);
      this.#ne = setInterval(() => {
        if (!this.#ie) return void this.#de();
-@@ -15984,8 +16002,11 @@ var g_formTypeOfFormBestForPageWideAutoFill = 0,
+@@ -15984,8 +16050,11 @@ var g_formTypeOfFormBestForPageWideAutoFill = 0,
  let g_completionListDriver = new CompletionListDriver(),
    g_completionListLayoutController = null;
  var g_oneTimeCodeToFillAfterUpdate = null;
@@ -615,7 +771,7 @@ index 964b8d0..affac45 100644
    g_supportsSubURLs = !1;
  let g_qrCodeScanner = null,
    g_heuristicsRunner = null;
-@@ -16291,7 +16312,7 @@ class QRCodeScanner {
+@@ -16291,7 +16360,7 @@ class QRCodeScanner {
  function fillControlsByID(e, t, o) {
    let r = t ? FormMetadataJS.formControlWithUniqueID(t) : null;
    (g_isFilling = !0),
@@ -624,7 +780,7 @@ index 964b8d0..affac45 100644
        ({ formMetadata: t, shouldSubmit: r }) => {
          [
            g_usernameControls[o],
-@@ -16306,7 +16327,7 @@ function fillControlsByID(e, t, o) {
+@@ -16306,7 +16375,7 @@ function fillControlsByID(e, t, o) {
          }),
            (g_isFilling = !1);
        },
@@ -633,7 +789,7 @@ index 964b8d0..affac45 100644
  }
  function confirmPasswordFieldChangeHandler(e) {
    e.target;
-@@ -16350,6 +16371,129 @@ function fillLoginIntoForm(e, t, o, r, n, i) {
+@@ -16350,6 +16419,156 @@ function fillLoginIntoForm(e, t, o, r, n, i) {
        .then((e) => {})
        .catch((e) => {});
  }
@@ -736,16 +892,43 @@ index 964b8d0..affac45 100644
 +  }
 +  return null;
 +}
-+async function fillGeneratedPassword(e) {
-+  const t = g_passwordControls[e],
-+    o = g_confirmPasswordControls[e],
-+    r = [t, o].filter((e) => e?.control?.isConnected);
++function newPasswordControls(e) {
++  return [g_passwordControls[e], g_confirmPasswordControls[e]].filter((e) => e?.control?.isConnected);
++}
++function strongPasswordRulesForControls(e) {
++  const t = parseStrongPasswordRules(e.map((e) => e.control.getAttribute("passwordrules")).filter(Boolean).join(";"));
++  for (const { control: o } of e)
++    o.maxLength > 0 && (t.maxLength = Math.min(t.maxLength, o.maxLength)),
++      o.minLength > 0 && (t.minLength = Math.max(t.minLength, o.minLength));
++  return t;
++}
++// The list shows the password before it's used, so keep one suggestion per field until it no longer fits the rules.
++let g_strongPasswordSuggestion = null;
++function strongPasswordSuggestion(e) {
++  const t = newPasswordControls(e);
++  if (!t.length) return null;
++  const o = strongPasswordRulesForControls(t),
++    r = g_strongPasswordSuggestion;
++  return (
++    (r?.password && r.control === t[0].control && passwordSatisfiesStrongPasswordRules(r.password, o)) ||
++      (g_strongPasswordSuggestion = { control: t[0].control, password: generateStrongPassword(o) }),
++    g_strongPasswordSuggestion.password
++  );
++}
++function focusedControlWantsNewPassword(e, t) {
++  return (
++    !!e &&
++    !!t &&
++    (t.AutoFillFormType === WBSAutoFillFormTypeNewAccount ||
++      t.AutoFillFormType === WBSAutoFillFormTypeChangePassword) &&
++    (e.ControlUniqueID === t.PasswordElementUniqueID || e.ControlUniqueID === t.ConfirmPasswordElementUniqueID)
++  );
++}
++async function fillGeneratedPassword(e, t) {
++  const r = newPasswordControls(e);
 +  if (!r.length) return;
-+  const n = parseStrongPasswordRules(r.map((e) => e.control.getAttribute("passwordrules")).filter(Boolean).join(";"));
-+  for (const { control: e } of r)
-+    e.maxLength > 0 && (n.maxLength = Math.min(n.maxLength, e.maxLength)),
-+      e.minLength > 0 && (n.minLength = Math.max(n.minLength, e.minLength));
-+  const i = generateStrongPassword(n);
++  const n = strongPasswordRulesForControls(r),
++    i = t && passwordSatisfiesStrongPasswordRules(t, n) ? t : strongPasswordSuggestion(e);
 +  if (!i) return;
 +  g_completionListDriver?.hideCompletionList(), (g_isFilling = !0);
 +  try {
@@ -763,17 +946,26 @@ index 964b8d0..affac45 100644
  function detectPresetUserName(e, t, o) {
    e.FormControls.forEach(function (t, o, r) {
      t.ControlUniqueID !== e.UsernameElementUniqueID ||
-@@ -16569,6 +16713,9 @@ function runtimeMessageHandler(e, t, o) {
+@@ -16569,18 +16788,28 @@ function runtimeMessageHandler(e, t, o) {
      case "dismissCompletionList":
        g_completionListDriver?.hideCompletionList();
        break;
 +    case "fillGeneratedPassword":
-+      fillGeneratedPassword("popup" === e.from ? ForPageWideFill : ForCompletionList);
++      fillGeneratedPassword("popup" === e.from ? ForPageWideFill : ForCompletionList, e.password);
++      break;
++    case "getStrongPasswordSuggestion":
++      o({ password: strongPasswordSuggestion(ForPageWideFill) });
 +      break;
      case "getContextAndMetadataForActiveTextField": {
        if (!g_focusedControl) return void e.subject;
        let [t, r] = FormMetadataJS.textFieldOrSelectElementMetadata(g_focusedControl, 0);
-@@ -16581,6 +16728,9 @@ function runtimeMessageHandler(e, t, o) {
+       o({
+         textFieldMetadata: t,
+         formMetadata: r,
++        suggestedPassword: focusedControlWantsNewPassword(t, r) ? strongPasswordSuggestion(ForCompletionList) : void 0,
+         presetUserName: g_currentUserName,
+         hostname: document.location.hostname,
+         url: document.location.href,
        });
        break;
      }
@@ -783,7 +975,7 @@ index 964b8d0..affac45 100644
      case "fillOneTimeCodeIntoForm":
        let t = e.oneTimeCode;
        if ("totp" === t.source)
-@@ -16667,8 +16817,37 @@ function runtimeMessageHandler(e, t, o) {
+@@ -16667,8 +16896,37 @@ function runtimeMessageHandler(e, t, o) {
          subject: "isCompletionListVisible",
          isVisible: g_completionListLayoutController?.isVisible,
        });
@@ -821,7 +1013,19 @@ index 964b8d0..affac45 100644
  function handleGetIFrameInfoMessage(e, t) {
    const o = e.frameId,
      r = e.urlString,
-@@ -16752,12 +16931,20 @@ function shouldOfferCompletionListForField(e, t, o) {
+@@ -16737,8 +16995,10 @@ function destroyCompletionListIfNecessary() {
+   g_completionListDriver && g_completionListDriver.destroyCompletionList();
+ }
+ function shouldOfferCompletionListForField(e, t, o) {
++  // Only the control that was just autofilled may decline the list. Apple's check also declined every other field,
++  // so a page that re-renders its input (x.com, Roblox) or has a second login form never got the list again.
+   function checkElementAgainstTrackedAutofilledControl(t) {
+-    return !t || !(e !== t.control || !t.acceptsCompletionList);
++    return !t || t.control !== e || t.acceptsCompletionList;
+   }
+   return (
+     !g_isFilling &&
+@@ -16752,12 +17012,20 @@ function shouldOfferCompletionListForField(e, t, o) {
            ? checkElementAgainstTrackedAutofilledControl(g_usernameControls[ForCompletionList])
            : !!t.ControlLooksLikePasswordCredentialField ||
              !!t.ControlClaimsToBeUsernameViaAutocompleteAttribute ||
@@ -843,7 +1047,64 @@ index 964b8d0..affac45 100644
  function elementWasFocused(e) {
    let t = innermostActiveElement(e);
    if (!t || !FormMetadataJS._isAutoFillableTextField(t)) return void (g_focusedControl = null);
-@@ -16907,6 +17094,7 @@ function addEventListeners() {
+@@ -16788,7 +17056,8 @@ function addOrRemoveBeforeunloadEventListener() {
+ }
+ function focusOutEventHandler(e) {
+   JSON.stringify(e);
+-  let t = e.target;
++  // Inside a shadow root (Reddit) the document sees the host, not the field the list is anchored to.
++  let t = e.composedPath()[0] || e.target;
+   (g_focusedControl = null),
+     setTimeout(function () {
+       t === g_completionListDriver.anchoringControl && g_completionListDriver?.hideCompletionList();
+@@ -16802,7 +17071,7 @@ function blurEventHandler(e) {
+     }, 100);
+ }
+ function keyDownEventHandler(e) {
+-  const t = e.target;
++  const t = e.composedPath()[0] || e.target;
+   if (
+     !(
+       g_completionListDriver?.cachedIsCompletionListVisible ||
+@@ -16813,7 +17082,7 @@ function keyDownEventHandler(e) {
+     return void (
+       "ArrowDown" === e.key &&
+       shouldOfferCompletionListForField(t, o, r) &&
+-      g_completionListDriver.requestCompletionList(e.target, r, o)
++      g_completionListDriver.requestCompletionList(t, r, o)
+     );
+   }
+   let o = {};
+@@ -16827,8 +17096,7 @@ function keyDownEventHandler(e) {
+   }
+   o.key && g_completionListDriver.sendKeydownEventToCompletionList(o);
+ }
+-async function processInputEvent(e) {
+-  let t = e.target;
++async function processInputEvent(e, t = e.target) {
+   if (!FormMetadataJS._isAutoFillableTextField(t)) return;
+   const [o, r] = FormMetadataJS.textFieldOrSelectElementMetadata(t, 3),
+     n = t.value,
+@@ -16853,14 +17121,16 @@ sendRuntimeMessage({ from: "content", subject: "readyToReceiveMessages" }).catch
+ const RateOfInputEventsBeforeStoppingInputHandler = 100,
+   NumberOfInputEventTimestampsToTrack = 5;
+ let g_inputEventTimestamps = [];
++// The field is read now: once dispatch ends, an event from a shadow root (Reddit) only names the host.
+ function inputEventHandler(e) {
+-  if (g_isFilling) setTimeout(processInputEvent, 0, e);
++  const t = e.composedPath()[0] || e.target;
++  if (g_isFilling) setTimeout(processInputEvent, 0, e, t);
+   else {
+     for (; g_inputEventTimestamps.length > 4; ) g_inputEventTimestamps.shift();
+     if ((g_inputEventTimestamps.push(e.timeStamp), 5 === g_inputEventTimestamps.length)) {
+       if (g_inputEventTimestamps[4] - g_inputEventTimestamps[0] < 100) return;
+     }
+-    setTimeout(processInputEvent, 0, e);
++    setTimeout(processInputEvent, 0, e, t);
+   }
+ }
+ const ScrollEventHandlerOptions = { passive: !0, capture: !0 };
+@@ -16907,6 +17177,7 @@ function addEventListeners() {
        .addEventListener("change", prefersColorSchemeChangeEventHandler),
      document.addEventListener("focusin", focusInEventHandler),
      document.addEventListener("focusout", focusOutEventHandler),
@@ -851,7 +1112,7 @@ index 964b8d0..affac45 100644
      document.addEventListener("keydown", keyDownEventHandler),
      document.addEventListener("input", inputEventHandler),
      document.documentElement.addEventListener("toggle", toggleEventHandler, { capture: !0 }),
-@@ -16926,6 +17114,7 @@ function removeEventListeners() {
+@@ -16926,6 +17197,7 @@ function removeEventListeners() {
        .removeEventListener("change", prefersColorSchemeChangeEventHandler),
      document.removeEventListener("focusin", focusInEventHandler),
      document.removeEventListener("focusout", focusOutEventHandler),
@@ -860,7 +1121,7 @@ index 964b8d0..affac45 100644
      document.removeEventListener("input", inputEventHandler),
      document.documentElement.removeEventListener("toggle", toggleEventHandler, { capture: !0 }),
 diff --git a/page_popup.js b/page_popup.js
-index 55be94b..5bbe092 100644
+index 55be94b..b16fa0d 100644
 --- a/page_popup.js
 +++ b/page_popup.js
 @@ -1,3 +1,10 @@
@@ -1049,26 +1310,43 @@ index 55be94b..5bbe092 100644
        let f = document.querySelector("#divMessageBoard .credential-list");
        f && f.remove(), (c.style.display = "block");
        break;
-@@ -724,18 +654,92 @@ function listItemForOpenPasswordManager() {
+@@ -724,18 +654,108 @@ function listItemForOpenPasswordManager() {
      e
    );
  }
 -function listItemForOpenPageInSafari() {
+-  let e = document.createElement("li");
 +function listItemForStrongPassword() {
-   let e = document.createElement("li");
++  const { tabId: t, frameId: o } = g_strongPasswordTarget;
++  let e = document.createElement("li"),
++    n = document.createElement("img"),
++    s = document.createElement("p"),
++    a = document.createElement("p"),
++    i = null;
    return (
 -    e.classList.add("selectable"),
 -    e.classList.add("open-safari"),
-+    e.classList.add("selectable", "strong-password"),
++    e.classList.add("selectable", "credential", "strong-password"),
++    (e.hidden = !0),
      (e.onmouseover = listItemMouseOverHandler),
      (e.onmouseout = listItemMouseOutHandler),
 -    (e.textContent = g_localizer.getMessage("openThisPageInSafari")),
 -    e.addEventListener("click", openThisPageInSafariButtonHandler),
-+    (e.textContent = g_localizer.getMessage("useStrongPassword")),
++    n.setAttribute("src", "images/key.svg"),
++    s.classList.add("name"),
++    (s.textContent = g_localizer.getMessage("useStrongPassword")),
++    a.classList.add("password"),
++    e.append(n, s, a),
++    // Shown once there's a password to show; a field whose rules allow none doesn't get the row.
++    chrome.tabs
++      .sendMessage(t, { from: "popup", subject: "getStrongPasswordSuggestion" }, { frameId: o })
++      .then((t) => {
++        (i = t?.password) ? ((a.textContent = i), (e.hidden = !1)) : e.remove();
++      })
++      .catch(() => e.remove()),
 +    e.addEventListener("click", async () => {
-+      const { tabId: e, frameId: t } = g_strongPasswordTarget;
 +      try {
-+        await chrome.tabs.sendMessage(e, { from: "popup", subject: "fillGeneratedPassword" }, { frameId: t });
++        await chrome.tabs.sendMessage(t, { from: "popup", subject: "fillGeneratedPassword", password: i }, { frameId: o });
 +      } catch {}
 +      window.close();
 +    }),
@@ -1147,7 +1425,7 @@ index 55be94b..5bbe092 100644
  function prefersColorSchemeChangeEventHandler(e) {
    setIsDark(e.matches);
  }
-@@ -789,6 +793,7 @@ function pinKeyHandler(e) {
+@@ -789,6 +809,7 @@ function pinKeyHandler(e) {
    }
  }
  function submitPINFromFields() {
@@ -1155,7 +1433,7 @@ index 55be94b..5bbe092 100644
    let e = mapOverPINFields(function (e) {
      return (e.onkeydown = null), (e.onpaste = null), (e.oninput = null), (e.disabled = !0), e.value.trim();
    }).join("");
-@@ -820,11 +825,7 @@ async function openPasswordsButtonHandler(e) {
+@@ -820,11 +841,7 @@ async function openPasswordsButtonHandler(e) {
    }),
      window.close();
  }
@@ -1168,7 +1446,7 @@ index 55be94b..5bbe092 100644
  Localizer.loadOperatingSystemFromClientHintsStorage(),
    document.documentElement.addEventListener("keydown", function (e) {
      let t = document.querySelector("li.active"),
-@@ -843,6 +844,7 @@ Localizer.loadOperatingSystemFromClientHintsStorage(),
+@@ -843,6 +860,7 @@ Localizer.loadOperatingSystemFromClientHintsStorage(),
          return s && (t.classList.remove("active"), s.classList.add("active")), !1;
        case "Enter":
          if (t) return e.preventDefault(), t.click(), !1;
@@ -1176,7 +1454,7 @@ index 55be94b..5bbe092 100644
        case "Escape":
          return void window.close();
      }
-@@ -884,7 +886,8 @@ Localizer.loadOperatingSystemFromClientHintsStorage(),
+@@ -884,7 +902,8 @@ Localizer.loadOperatingSystemFromClientHintsStorage(),
          g_portToBackgroundPage.onDisconnect.addListener(() => {
            g_portToBackgroundPage = null;
          }),
@@ -1186,7 +1464,7 @@ index 55be94b..5bbe092 100644
        let e = document.createElement("span");
        e.textContent = g_localizer.getMessage("extName");
        let t = document.createElement("picture"),
-@@ -912,11 +915,9 @@ Localizer.loadOperatingSystemFromClientHintsStorage(),
+@@ -912,11 +931,9 @@ Localizer.loadOperatingSystemFromClientHintsStorage(),
    (document.getElementById("idOpeniC4WButton").onclick = function () {
      sendMessageToBackgroundPage({ subject: "startiCloudControlPanel" }), window.close();
    }),
