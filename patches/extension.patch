@@ -1,16 +1,17 @@
 diff --git a/background.js b/background.js
-index 67a5d47..10e3b24 100644
+index 67a5d47..592b5c2 100644
 --- a/background.js
 +++ b/background.js
-@@ -2575,6 +2575,7 @@ class CompletionListCoordinator {
+@@ -2575,6 +2575,8 @@ class CompletionListCoordinator {
          break;
        case "fillLoginIntoForm":
        case "fillOneTimeCodeIntoForm":
 +      case "fillGeneratedPassword":
++      case "dismissOneTimeCodePrompt":
          this.#re(e);
          break;
        case "getContextAndMetadataFromContent":
-@@ -3066,6 +3067,11 @@ function connectToBackgroundNativeAppAndSetUpListeners() {
+@@ -3066,6 +3068,11 @@ function connectToBackgroundNativeAppAndSetUpListeners() {
            case "getCapabilities":
              r(g_nativeAppCapabilities);
              break;
@@ -22,7 +23,7 @@ index 67a5d47..10e3b24 100644
            case "readyToReceiveMessages":
              g_tabMonitor.frameIsReadyToReceiveMessages(i, n);
              break;
-@@ -3536,6 +3542,9 @@ async function getCurrentActiveTabAndItsFrames() {
+@@ -3536,6 +3543,9 @@ async function getCurrentActiveTabAndItsFrames() {
  function canFillOneTimeCodes() {
    return (g_nativeAppCapabilities || DefaultCapabilities).canFillOneTimeCodes;
  }
@@ -32,7 +33,7 @@ index 67a5d47..10e3b24 100644
  function setUpPortToPopup(e) {
    (g_portToPopup = e),
      e.onMessage.addListener(function (s) {
-@@ -3574,8 +3583,7 @@ function setUpPortToPopup(e) {
+@@ -3574,8 +3584,7 @@ function setUpPortToPopup(e) {
        }
      }),
      e.onDisconnect.addListener(function () {
@@ -43,7 +44,7 @@ index 67a5d47..10e3b24 100644
      sendMessageToPopup({ subject: "hello", capabilities: g_nativeAppCapabilities });
  }
 diff --git a/completion_list.js b/completion_list.js
-index b1b5ab2..a1f0825 100644
+index b1b5ab2..e8e0d64 100644
 --- a/completion_list.js
 +++ b/completion_list.js
 @@ -366,6 +366,7 @@ let g_presetUserName,
@@ -66,7 +67,34 @@ index b1b5ab2..a1f0825 100644
    else if (m.children.length || isStringEmpty(c)) {
      const e = !m.children.length;
      m.appendChild(newOpenPasswordManagerButtonListItem(e, s));
-@@ -669,48 +671,24 @@ function iCloudPasswordsListItem() {
+@@ -493,6 +495,7 @@ function showChoices(e, t, n, o, s, i, a, r, l, c, d, g, u) {
+       : (document.body.style.overflowY = "initial"),
+     platformScrollbarWidth() > 0 && document.body.classList.add("visibleScroller"),
+     m.children.length > 0 && m.insertBefore(iCloudPasswordsListItem(), m.children[0]),
++    d.length && m.children[0].appendChild(dismissOneTimeCodesButton()),
+     resizeCompletionList(calculateFittingSizeOfCompletionList(m));
+ }
+ function addOneTimeCodeItemsToCompletionList(e, t, n) {
+@@ -547,6 +550,18 @@ function gotOneTimeCodeChoices(e) {
+     (g_requestOneTimeCodesState = RequestDataState.RequestReturnedData),
+     populateCompletionListWithCachedContentIfReady();
+ }
++function dismissOneTimeCodesButton() {
++  const e = document.createElement("button");
++  return (
++    e.classList.add("dismiss"),
++    (e.title = g_localizer.getMessage("dismissOneTimeCodes")),
++    e.setAttribute("aria-label", e.title),
++    addEffectiveClickEventListener(e, (e) => {
++      e.preventDefault(), sendMessageToBackgroundPage({ subject: "dismissOneTimeCodePrompt" });
++    }),
++    e
++  );
++}
+ function scrollbarWidth() {
+   return platformScrollbarWidth() > 0 ? 18 : 0;
+ }
+@@ -669,48 +684,24 @@ function iCloudPasswordsListItem() {
    );
  }
  function strongPasswordSuggestionListItems(e) {
@@ -133,7 +161,7 @@ index b1b5ab2..a1f0825 100644
  }
  function updateTheme(e) {
    let t = document.body.querySelector(".fromiCloudPasswordsMenuIcon");
-@@ -766,7 +744,8 @@ function messageBoxToExplainPINPairing(e, t) {
+@@ -766,7 +757,8 @@ function messageBoxToExplainPINPairing(e, t) {
    return (r.id = "needToPairMessage"), (r.textContent = t), i.appendChild(r), n.appendChild(i), n;
  }
  function updateCompletionList(e, t, n) {
@@ -144,7 +172,7 @@ index b1b5ab2..a1f0825 100644
      const e = completionListActionWhenUnpaired();
      let n,
 diff --git a/content_script.js b/content_script.js
-index 964b8d0..de8434c 100644
+index 964b8d0..ffa2d0b 100644
 --- a/content_script.js
 +++ b/content_script.js
 @@ -1477,7 +1477,7 @@ class PasswordRuleSet {
@@ -270,7 +298,16 @@ index 964b8d0..de8434c 100644
      getComputedStyle(this.#ie);
      this.#ne = setInterval(() => {
        if (!this.#ie) return void this.#de();
-@@ -16350,6 +16362,129 @@ function fillLoginIntoForm(e, t, o, r, n, i) {
+@@ -15984,6 +15996,8 @@ var g_formTypeOfFormBestForPageWideAutoFill = 0,
+ let g_completionListDriver = new CompletionListDriver(),
+   g_completionListLayoutController = null;
+ var g_oneTimeCodeToFillAfterUpdate = null;
++// The code prompt's X hides it until the page reloads.
++var g_oneTimeCodePromptDismissed = !1;
+ const AmountOfTimeToDisallowCompletionListInFieldAfterFilling = 100;
+ var g_isFilling = !1,
+   g_supportsSubURLs = !1;
+@@ -16350,6 +16364,129 @@ function fillLoginIntoForm(e, t, o, r, n, i) {
        .then((e) => {})
        .catch((e) => {});
  }
@@ -400,7 +437,7 @@ index 964b8d0..de8434c 100644
  function detectPresetUserName(e, t, o) {
    e.FormControls.forEach(function (t, o, r) {
      t.ControlUniqueID !== e.UsernameElementUniqueID ||
-@@ -16569,6 +16704,9 @@ function runtimeMessageHandler(e, t, o) {
+@@ -16569,6 +16706,9 @@ function runtimeMessageHandler(e, t, o) {
      case "dismissCompletionList":
        g_completionListDriver?.hideCompletionList();
        break;
@@ -410,7 +447,24 @@ index 964b8d0..de8434c 100644
      case "getContextAndMetadataForActiveTextField": {
        if (!g_focusedControl) return void e.subject;
        let [t, r] = FormMetadataJS.textFieldOrSelectElementMetadata(g_focusedControl, 0);
-@@ -16758,6 +16896,14 @@ function shouldOfferCompletionListForField(e, t, o) {
+@@ -16581,6 +16721,9 @@ function runtimeMessageHandler(e, t, o) {
+       });
+       break;
+     }
++    case "dismissOneTimeCodePrompt":
++      (g_oneTimeCodePromptDismissed = !0), g_completionListDriver?.hideCompletionList();
++      break;
+     case "fillOneTimeCodeIntoForm":
+       let t = e.oneTimeCode;
+       if ("totp" === t.source)
+@@ -16752,12 +16895,20 @@ function shouldOfferCompletionListForField(e, t, o) {
+           ? checkElementAgainstTrackedAutofilledControl(g_usernameControls[ForCompletionList])
+           : !!t.ControlLooksLikePasswordCredentialField ||
+             !!t.ControlClaimsToBeUsernameViaAutocompleteAttribute ||
+-            (!!t.ControlLooksLikeOneTimeCodeField && !e.value.length))
++            (!!t.ControlLooksLikeOneTimeCodeField && !e.value.length && !g_oneTimeCodePromptDismissed))
+   );
+ }
  function focusInEventHandler(e) {
    elementWasFocused(e.target);
  }
@@ -425,7 +479,7 @@ index 964b8d0..de8434c 100644
  function elementWasFocused(e) {
    let t = innermostActiveElement(e);
    if (!t || !FormMetadataJS._isAutoFillableTextField(t)) return void (g_focusedControl = null);
-@@ -16907,6 +17053,7 @@ function addEventListeners() {
+@@ -16907,6 +17058,7 @@ function addEventListeners() {
        .addEventListener("change", prefersColorSchemeChangeEventHandler),
      document.addEventListener("focusin", focusInEventHandler),
      document.addEventListener("focusout", focusOutEventHandler),
@@ -433,7 +487,7 @@ index 964b8d0..de8434c 100644
      document.addEventListener("keydown", keyDownEventHandler),
      document.addEventListener("input", inputEventHandler),
      document.documentElement.addEventListener("toggle", toggleEventHandler, { capture: !0 }),
-@@ -16926,6 +17073,7 @@ function removeEventListeners() {
+@@ -16926,6 +17078,7 @@ function removeEventListeners() {
        .removeEventListener("change", prefersColorSchemeChangeEventHandler),
      document.removeEventListener("focusin", focusInEventHandler),
      document.removeEventListener("focusout", focusOutEventHandler),

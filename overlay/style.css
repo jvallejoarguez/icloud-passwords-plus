@@ -317,6 +317,21 @@ ul.credential-list {
   height: 14px;
   opacity: 0.85;
 }
+.completionList .credential-list li.iCloudPasswords .dismiss {
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: currentColor;
+  -webkit-mask: url("images/close.svg") center / 8px no-repeat;
+  opacity: 0.7;
+  cursor: default;
+}
+.completionList .credential-list li.iCloudPasswords .dismiss:hover {
+  opacity: 1;
+}
 .completionList .credential-list li.strong-password .name {
   font-weight: 500;
 }

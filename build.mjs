@@ -27,6 +27,7 @@ const STRINGS = {
     generatedPasswordTitle: "Strong password generated for this site",
     copyButton: "Copy",
     copiedButton: "Copied",
+    dismissOneTimeCodes: "Hide until the page reloads",
   },
   es: {
     useStrongPassword: "Usar contraseña segura",
@@ -35,6 +36,7 @@ const STRINGS = {
     generatedPasswordTitle: "Contraseña segura generada para este sitio",
     copyButton: "Copiar",
     copiedButton: "Copiada",
+    dismissOneTimeCodes: "Ocultar hasta recargar la página",
   },
   es_419: {
     useStrongPassword: "Usar contraseña segura",
@@ -43,6 +45,7 @@ const STRINGS = {
     generatedPasswordTitle: "Contraseña segura generada para este sitio",
     copyButton: "Copiar",
     copiedButton: "Copiada",
+    dismissOneTimeCodes: "Ocultar hasta volver a cargar la página",
   },
 };
 

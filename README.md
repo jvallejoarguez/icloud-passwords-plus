@@ -40,6 +40,9 @@ This repository does **not** contain Apple's code. `build.mjs` downloads the off
 - Sign-ins that ask for the email alone first ("Continue", "Next", "Continuar", "Siguiente", "Iniciar sesión") now get the list. Apple read a lone email box as a search or sign-up form and never offered it.
 - Clicking a field that already has focus reopens the list after Esc, a scroll or a resize closed it.
 
+**Verification codes**
+- The code list has an **×** that hides it on that page until you reload.
+
 ## Install
 
 You need macOS with iCloud Keychain, a Chromium browser where Apple's extension already works, [Node.js](https://nodejs.org) 18 or later, and git.
