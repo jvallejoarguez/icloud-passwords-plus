@@ -28,6 +28,12 @@ const STRINGS = {
     copyButton: "Copy",
     copiedButton: "Copied",
     dismissOneTimeCodes: "Hide until the page reloads",
+    agentAccessLabel: "Let AI Agents Fill Logins",
+    agentAccessDetail:
+      "Agents such as Claude or ChatGPT can ask iCloud Passwords to sign you in on the page that is open. The password goes straight into the page and is never shown to the agent.",
+    agentStatusConnected: "Agent bridge connected.",
+    agentStatusNotInstalled:
+      "Agent bridge not connected. Run “node agent/icloud-passwords.mjs install” in the extension’s folder, then reload the extension.",
   },
   es: {
     useStrongPassword: "Usar contraseña segura",
@@ -37,6 +43,12 @@ const STRINGS = {
     copyButton: "Copiar",
     copiedButton: "Copiada",
     dismissOneTimeCodes: "Ocultar hasta recargar la página",
+    agentAccessLabel: "Permitir que los agentes de IA rellenen inicios de sesión",
+    agentAccessDetail:
+      "Agentes como Claude o ChatGPT pueden pedir a Contraseñas en iCloud que inicie sesión en la página abierta. La contraseña va directamente a la página y nunca se muestra al agente.",
+    agentStatusConnected: "Puente de agentes conectado.",
+    agentStatusNotInstalled:
+      "Puente de agentes no conectado. Ejecuta “node agent/icloud-passwords.mjs install” en la carpeta de la extensión y recarga la extensión.",
   },
   es_419: {
     useStrongPassword: "Usar contraseña segura",
@@ -46,6 +58,12 @@ const STRINGS = {
     copyButton: "Copiar",
     copiedButton: "Copiada",
     dismissOneTimeCodes: "Ocultar hasta volver a cargar la página",
+    agentAccessLabel: "Permitir que los agentes de IA rellenen inicios de sesión",
+    agentAccessDetail:
+      "Agentes como Claude o ChatGPT pueden pedir a Contraseñas en iCloud que inicie sesión en la página abierta. La contraseña va directamente a la página y nunca se muestra al agente.",
+    agentStatusConnected: "Puente de agentes conectado.",
+    agentStatusNotInstalled:
+      "Puente de agentes no conectado. Ejecuta “node agent/icloud-passwords.mjs install” en la carpeta de la extensión y recarga la extensión.",
   },
 };
 
@@ -90,7 +108,7 @@ try {
   delete manifest.update_url;
   Object.assign(manifest, {
     name: "iCloud Passwords+",
-    version: manifest.version.split(".").length < 4 ? `${manifest.version}.100` : manifest.version,
+    version: manifest.version.split(".").length < 4 ? `${manifest.version}.101` : manifest.version,
     description:
       "iCloud Passwords with a native-feeling popup, local strong password suggestions and quality-of-life fixes for Chromium browsers.",
   });

@@ -1,7 +1,16 @@
 diff --git a/background.js b/background.js
-index 67a5d47..592b5c2 100644
+index 67a5d47..8bfca21 100644
 --- a/background.js
 +++ b/background.js
+@@ -1482,7 +1482,7 @@ function domainsForDisplayFromUsernamesAndDomains(e, s) {
+ }
+ function urlIsBrowserURL(e) {
+   const s = e.protocol;
+-  return "chrome:" === s || "edge:" === s || "about:" === s;
++  return "http:" !== s && "https:" !== s;
+ }
+ function isExtensionContextInvalidatedError(e) {
+   return "Extension context invalidated." === e.message;
 @@ -2575,6 +2575,8 @@ class CompletionListCoordinator {
          break;
        case "fillLoginIntoForm":
@@ -11,7 +20,24 @@ index 67a5d47..592b5c2 100644
          this.#re(e);
          break;
        case "getContextAndMetadataFromContent":
-@@ -3066,6 +3068,11 @@ function connectToBackgroundNativeAppAndSetUpListeners() {
+@@ -2921,7 +2923,7 @@ async function sendMessageToCompletionList(e) {
+ }
+ function onSetUpTOTPContextMenuClicked(e, s) {
+   if (g_theState !== ContextState.SessionKeySet)
+-    window.alert(g_localizer.getMessage("enableAutoFillPasswordsMessage"));
++    chrome.action.openPopup?.().catch(() => {});
+   else {
+     const s = new URL(e.pageUrl);
+     s.hostname, e.menuItemId, setUpTOTP(s.hostname, e.menuItemId);
+@@ -2933,6 +2935,7 @@ function connectToBackgroundNativeAppAndSetUpListeners() {
+     (g_localizer = new Localizer(g_nativeAppCapabilities)),
+     (g_secretSession = new SecretSession(g_nativeAppCapabilities)),
+     chrome.runtime.onMessage.addListener((e, s, r) => {
++      if (!s.tab) return;
+       const i = s.tab.id,
+         n = s.frameId,
+         o = new URL(s.url);
+@@ -3066,6 +3069,11 @@ function connectToBackgroundNativeAppAndSetUpListeners() {
            case "getCapabilities":
              r(g_nativeAppCapabilities);
              break;
@@ -23,7 +49,72 @@ index 67a5d47..592b5c2 100644
            case "readyToReceiveMessages":
              g_tabMonitor.frameIsReadyToReceiveMessages(i, n);
              break;
-@@ -3536,6 +3543,9 @@ async function getCurrentActiveTabAndItsFrames() {
+@@ -3169,6 +3177,7 @@ function connectToBackgroundNativeAppAndSetUpListeners() {
+                   else s = RememberIC.UnknownPage;
+                 });
+                 const e = !!m.RequiresUserAuthenticationToFill;
++                agentSettle(`logins:${l}:${h}`, { userNames: r, domains: n }),
+                 sendMessageToPopupAndCompletionList({
+                   from: "background",
+                   subject: "users",
+@@ -3184,6 +3193,7 @@ function connectToBackgroundNativeAppAndSetUpListeners() {
+                 break;
+               }
+               case QueryStatus.NoResults:
++                agentSettle(`logins:${l}:${h}`, { userNames: [], domains: [] }),
+                 sendMessageToPopupAndCompletionList({
+                   from: "background",
+                   subject: "users",
+@@ -3210,17 +3220,19 @@ function connectToBackgroundNativeAppAndSetUpListeners() {
+                 const s = e.url,
+                   r = entriesFromLoginNames4URLData(m).find((e) => e.sites.includes(s));
+                 r &&
+-                  sendUsernameAndPasswordToFrameForFilling(
++                  (await sendUsernameAndPasswordToFrameForFilling(
+                     e.tabId,
+                     e.frameId,
+                     s,
+                     r.USR,
+                     r.PWD,
+                     r.highLevelDomain,
+-                  );
++                  )),
++                  agentSettle(`fill:${e.tabId}:${e.frameId}`, !!r);
+                 break;
+               }
+               case QueryStatus.NoResults:
++                agentSettle(`fill:${e.tabId}:${e.frameId}`, !1);
+                 break;
+               default:
+                 STATUSErrorReturned(m.STATUS);
+@@ -3307,7 +3319,7 @@ async function sendUsernameAndPasswordToFrameForFilling(s, r, i, n, o, l) {
+       updateLastUsedUsernameForDomain(l ?? i.hostname ?? i, n);
+     }
+   } catch (s) {
+-    e.message;
++    s.message;
+   }
+ }
+ function updateLastUsedUsernameForDomain(e, s) {
+@@ -3365,6 +3377,7 @@ function handleGetOneTimeCodesCommand(e) {
+   let i = s.STATUS;
+   if (i !== QueryStatus.Success)
+     return (
++      agentSettle(`codes:${e.tabId}`, []),
+       i !== QueryStatus.NoResults && STATUSErrorReturned(i),
+       void sendMessageToPopupAndCompletionList({
+         from: "background",
+@@ -3374,7 +3387,8 @@ function handleGetOneTimeCodesCommand(e) {
+       })
+     );
+   let n = s.Entries;
+-  n &&
++  agentSettle(`codes:${e.tabId}`, n || []),
++    n &&
+     sendMessageToPopupAndCompletionList({
+       from: "background",
+       subject: "oneTimeCodes",
+@@ -3536,8 +3550,12 @@ async function getCurrentActiveTabAndItsFrames() {
  function canFillOneTimeCodes() {
    return (g_nativeAppCapabilities || DefaultCapabilities).canFillOneTimeCodes;
  }
@@ -31,9 +122,13 @@ index 67a5d47..592b5c2 100644
 +  return "generatedPassword:" + (urlFromURLString(e)?.hostname ?? "");
 +}
  function setUpPortToPopup(e) {
-   (g_portToPopup = e),
+-  (g_portToPopup = e),
++  agentConnect(),
++    (g_portToPopup = e),
      e.onMessage.addListener(function (s) {
-@@ -3574,8 +3584,7 @@ function setUpPortToPopup(e) {
+       switch (s.subject) {
+         case "getInitialPopupState":
+@@ -3574,8 +3592,7 @@ function setUpPortToPopup(e) {
        }
      }),
      e.onDisconnect.addListener(function () {
@@ -43,8 +138,203 @@ index 67a5d47..592b5c2 100644
      }),
      sendMessageToPopup({ subject: "hello", capabilities: g_nativeAppCapabilities });
  }
+@@ -3586,7 +3603,7 @@ setUpEventListners(),
+     : (chrome.storage.local.get("hideUnsupportedOSPrompt", function (e) {
+         e.hideUnsupportedOSPrompt ||
+           (chrome.storage.local.set({ hideUnsupportedOSPrompt: 1 }),
+-          window.alert(g_localizer.getMessage("unsupportedOS")));
++          chrome.action.openPopup?.().catch(() => {}));
+       }),
+       setGlobalState(ContextState.IncompatibleOS)),
+   chrome.windows.onFocusChanged.addListener(async (e) => {
+@@ -3627,3 +3644,185 @@ CompletionListCoordinator.listenForTabEvents(),
+         e.name;
+     }
+   });
++
++// ---------- Agent bridge ----------
++// Local AI agents (agent/icloud-passwords.mjs: MCP server and CLI) ask the extension to fill a saved login.
++// The password goes helper -> extension -> page, exactly as when you click a row in the popup.
++// It is never sent over this port, and the site queried is always the tab's real URL, not one the agent names.
++const AgentHostName = "com.icloud_passwords_plus.agent",
++  g_agentWaiters = new Map();
++let g_agentPort = null;
++function agentWait(key, timeout = 15e3) {
++  return new Promise((resolve, reject) => {
++    const timer = setTimeout(() => {
++      g_agentWaiters.delete(key), reject(new Error("timeout"));
++    }, timeout);
++    g_agentWaiters.set(key, (value) => {
++      clearTimeout(timer), g_agentWaiters.delete(key), resolve(value);
++    });
++  });
++}
++function agentSettle(key, value) {
++  g_agentWaiters.get(key)?.(value);
++}
++function agentBrowserName() {
++  const brand = navigator.userAgentData?.brands?.find((e) => !/chromium|not.?a.?brand/i.test(e.brand));
++  return navigator.brave ? "Brave" : brand ? brand.brand : "Chromium";
++}
++function agentSendToFrame(tabId, frameId, message) {
++  return chrome.tabs
++    .sendMessage(tabId, { from: "background", tabId, frameId, ...message }, { frameId })
++    .catch(() => {});
++}
++async function agentTab({ tabId, url }) {
++  if (tabId) return chrome.tabs.get(tabId).catch(() => {});
++  if (!url) return (await chrome.tabs.query({ active: !0, lastFocusedWindow: !0 }))[0];
++  const wanted = urlFromURLString(/^https?:/i.test(url) ? url : "https://" + url)?.hostname.replace(/^www\./, "");
++  return (await chrome.tabs.query({}))
++    .filter((tab) => {
++      const host = urlFromURLString(tab.url)?.hostname;
++      return wanted && host && (host === wanted || host.endsWith("." + wanted));
++    })
++    .sort((a, b) => b.active - a.active || (b.lastAccessed || 0) - (a.lastAccessed || 0))[0];
++}
++// The frame holding the sign-in form: the top frame first, then one that already shows a password field.
++async function agentTarget(params) {
++  const tab = await agentTab(params);
++  if (!tab) return { error: "no_tab", message: "No open tab matches. Open the sign-in page first." };
++  const frames = ((await chrome.webNavigation.getAllFrames({ tabId: tab.id })) || []).filter((e) =>
++    urlStringIsHTTPFamilyURL(e.url),
++  );
++  if (!frames.length) return { error: "unsupported_page", message: "That tab is not a web page." };
++  const forms = await Promise.all(
++      frames.map(async (e) => ({
++        ...e,
++        ...(await agentSendToFrame(tab.id, e.frameId, { subject: "agentFormState" })),
++      })),
++    ),
++    frame = forms
++      .filter((e) => e.hasUsername || e.hasPassword)
++      .sort((a, b) => (0 !== a.frameId) - (0 !== b.frameId) || !!b.hasPassword - !!a.hasPassword)[0];
++  return { tab, frames, frame, host: new URL((frame || frames[0]).url).hostname };
++}
++async function agentHandle({ method, params = {}, client }) {
++  const paired = g_theState === ContextState.SessionKeySet;
++  if ("status" === method)
++    return {
++      browser: agentBrowserName(),
++      version: chrome.runtime.getManifest().version,
++      paired,
++      state: g_theState,
++    };
++  if (!paired)
++    return (
++      await (chrome.action.openPopup?.() ?? Promise.reject()).catch(() => CheckEstablishSession()),
++      {
++        error: "needs_pairing",
++        message:
++          "iCloud Passwords is not paired in this browser session. Ask the user to click the iCloud Passwords toolbar button and type the 6-digit code their computer shows, then retry.",
++      }
++    );
++  const { tab, frames, frame, host, ...problem } = await agentTarget(params);
++  if (!tab) return problem;
++  if ("fill_code" === method) {
++    if (!canFillOneTimeCodes()) return { filled: !1, reason: "codes_not_supported", host };
++    const codes = agentWait(`codes:${tab.id}`);
++    getOneTimeCodes(tab, frames[0], params.username);
++    const code = (await codes).find((e) => "totp" === e.source);
++    if (!code) return { filled: !1, reason: "no_saved_code", host };
++    for (const e of frames)
++      if (await agentSendToFrame(tab.id, e.frameId, { subject: "agentFillOneTimeCode", code: code.code }))
++        return agentDidFill(tab, host, code.username, client, "code"), { filled: !0, host, username: code.username };
++    return { filled: !1, reason: "no_code_field", host };
++  }
++  if (!frame) return { filled: !1, reason: "no_login_form", host };
++  const logins = agentWait(`logins:${tab.id}:${frame.frameId}`);
++  GetLoginNames4URL(host, tab.id, frame.frameId);
++  const { userNames: usernames, domains } = await logins;
++  if ("list_logins" === method) return { host, usernames };
++  if ("fill_login" !== method) throw new Error("unknown method " + method);
++  if (!usernames.length) return { filled: !1, reason: "no_saved_login", host };
++  const index =
++    null == params.username
++      ? 1 === usernames.length
++        ? 0
++        : -1
++      : usernames.findIndex((e) => e.toLowerCase() === String(params.username).toLowerCase());
++  if (index < 0)
++    return {
++      filled: !1,
++      reason: null == params.username ? "choose_username" : "username_not_saved",
++      host,
++      usernames,
++    };
++  // Touch ID / Windows Hello may sit between the request and the fill, hence the long wait.
++  const passwordFill = frame.hasPassword && agentWait(`fill:${tab.id}:${frame.frameId}`, 6e4);
++  await agentSendToFrame(tab.id, frame.frameId, {
++    from: "popup",
++    subject: "fillLoginIntoForm",
++    theRememberICSelection: RememberIC.RememberLoginAndPassword,
++    theLogin: usernames[index],
++    theURL: domains[index],
++  });
++  const passwordFilled = !!passwordFill && (await passwordFill);
++  if (frame.hasPassword && !passwordFilled) return { filled: !1, reason: "password_not_returned", host };
++  const submitted = !!(await agentSendToFrame(tab.id, frame.frameId, {
++    subject: "agentFinishFill",
++    submit: !!params.submit,
++  }));
++  return (
++    agentDidFill(tab, host, usernames[index], client, "login"),
++    {
++      filled: !0,
++      host,
++      username: usernames[index],
++      fields: [frame.hasUsername && "username", passwordFilled && "password"].filter(Boolean),
++      submitted,
++      ...(!passwordFilled && {
++        next: "Only the username step is on screen. Continue to the password step, then call fill_login again.",
++      }),
++    }
++  );
++}
++// What agents did stays visible: a badge on the tab and the last 20 fills in Settings.
++async function agentDidFill(tab, host, username, client, kind) {
++  chrome.action.setBadgeText({ tabId: tab.id, text: "AI" });
++  const { agentActivity = [] } = await chrome.storage.local.get("agentActivity");
++  chrome.storage.local.set({
++    agentActivity: [{ date: Date.now(), host, username, client, kind }, ...agentActivity].slice(0, 20),
++  });
++}
++function agentConnect() {
++  g_agentPort ||
++    chrome.storage.local.get({ agentAccess: !0 }, ({ agentAccess }) => {
++      if (!agentAccess || g_agentPort) return;
++      const port = (g_agentPort = chrome.runtime.connectNative(AgentHostName));
++      port.onMessage.addListener(async (message) => {
++        if (message.hello) return void chrome.storage.session.set({ agentConnected: !0 });
++        let reply;
++        try {
++          reply = { result: await agentHandle(message) };
++        } catch (e) {
++          reply = { error: e.message };
++        }
++        try {
++          port.postMessage({ id: message.id, ...reply });
++        } catch {}
++      }),
++        port.onDisconnect.addListener(() => {
++          chrome.runtime.lastError, g_agentPort === port && agentDisconnect();
++        }),
++        port.postMessage({ hello: { browser: agentBrowserName() } });
++    });
++}
++function agentDisconnect() {
++  const port = g_agentPort;
++  (g_agentPort = null), port?.disconnect(), chrome.storage.session.set({ agentConnected: !1 });
++}
++chrome.storage.onChanged.addListener((changes, area) => {
++  "local" === area &&
++    changes.agentAccess &&
++    (!1 === changes.agentAccess.newValue ? agentDisconnect() : agentConnect());
++}),
++  chrome.storage.session.set({ agentConnected: !1 }),
++  agentConnect();
 diff --git a/completion_list.js b/completion_list.js
-index b1b5ab2..e8e0d64 100644
+index b1b5ab2..963f020 100644
 --- a/completion_list.js
 +++ b/completion_list.js
 @@ -366,6 +366,7 @@ let g_presetUserName,
@@ -161,7 +451,15 @@ index b1b5ab2..e8e0d64 100644
  }
  function updateTheme(e) {
    let t = document.body.querySelector(".fromiCloudPasswordsMenuIcon");
-@@ -766,7 +757,8 @@ function messageBoxToExplainPINPairing(e, t) {
+@@ -724,6 +715,7 @@ function clearCredentialListContents() {
+   let e = document.getElementById("credentialList");
+   for (; e.firstChild; ) e.removeChild(e.lastChild);
+ }
++document.documentElement.dataset.os = Localizer.operatingSystemNameFromNavigatorPlatform();
+ document.documentElement.addEventListener("keydown", keyHandler);
+ const CompletionListActionWhenUnpaired = {
+   OpenExtensionPopup: "OpenExtensionPopup",
+@@ -766,7 +758,8 @@ function messageBoxToExplainPINPairing(e, t) {
    return (r.id = "needToPairMessage"), (r.textContent = t), i.appendChild(r), n.appendChild(i), n;
  }
  function updateCompletionList(e, t, n) {
@@ -172,7 +470,7 @@ index b1b5ab2..e8e0d64 100644
      const e = completionListActionWhenUnpaired();
      let n,
 diff --git a/content_script.js b/content_script.js
-index 964b8d0..ffa2d0b 100644
+index 964b8d0..affac45 100644
 --- a/content_script.js
 +++ b/content_script.js
 @@ -1477,7 +1477,7 @@ class PasswordRuleSet {
@@ -262,7 +560,7 @@ index 964b8d0..ffa2d0b 100644
      let d = Math.round(e.y + e.height) + "px",
        u = Math.round(e.x) + "px";
      this.#ie.style.setProperty("top", d, "important"),
-@@ -15700,23 +15718,17 @@ class CompletionListLayoutController {
+@@ -15700,23 +15718,23 @@ class CompletionListLayoutController {
    async updateColorScheme(e) {
      if (this.#ie) {
        this.#ie.style.setProperty("border", `1px solid ${this.#ue(e)}`, "important"),
@@ -281,7 +579,13 @@ index 964b8d0..ffa2d0b 100644
 -  }
    #he(e) {
 -    return e ? "rgb(35, 35, 35)" : "rgb(230, 230, 230)";
-+    return e ? "rgb(32, 33, 37)" : "rgb(255, 255, 255)";
++    return navigator.platform.startsWith("Mac")
++      ? e
++        ? "rgb(32, 33, 37)"
++        : "rgb(255, 255, 255)"
++      : e
++        ? "rgb(44, 44, 44)"
++        : "rgb(249, 249, 249)";
    }
    #ue(e) {
 -    return e ? "rgba(0, 0, 0, 0.9)" : "rgba(0, 0, 0, 0.2)";
@@ -289,7 +593,7 @@ index 964b8d0..ffa2d0b 100644
    }
    #le(e) {
      e === this.#Y && (this.#Y = null);
-@@ -15793,7 +15805,7 @@ class CompletionListLayoutController {
+@@ -15793,7 +15811,7 @@ class CompletionListLayoutController {
      return !0;
    }
    #we(e) {
@@ -298,16 +602,38 @@ index 964b8d0..ffa2d0b 100644
      getComputedStyle(this.#ie);
      this.#ne = setInterval(() => {
        if (!this.#ie) return void this.#de();
-@@ -15984,6 +15996,8 @@ var g_formTypeOfFormBestForPageWideAutoFill = 0,
+@@ -15984,8 +16002,11 @@ var g_formTypeOfFormBestForPageWideAutoFill = 0,
  let g_completionListDriver = new CompletionListDriver(),
    g_completionListLayoutController = null;
  var g_oneTimeCodeToFillAfterUpdate = null;
 +// The code prompt's X hides it until the page reloads.
 +var g_oneTimeCodePromptDismissed = !1;
  const AmountOfTimeToDisallowCompletionListInFieldAfterFilling = 100;
- var g_isFilling = !1,
+-var g_isFilling = !1,
++var g_lastFill,
++  g_isFilling = !1,
    g_supportsSubURLs = !1;
-@@ -16350,6 +16364,129 @@ function fillLoginIntoForm(e, t, o, r, n, i) {
+ let g_qrCodeScanner = null,
+   g_heuristicsRunner = null;
+@@ -16291,7 +16312,7 @@ class QRCodeScanner {
+ function fillControlsByID(e, t, o) {
+   let r = t ? FormMetadataJS.formControlWithUniqueID(t) : null;
+   (g_isFilling = !0),
+-    FormMetadataJS.autoFillControlsByID(e, null, !1, r, !1, [], null).then(
++    (g_lastFill = FormMetadataJS.autoFillControlsByID(e, null, !1, r, !1, [], null).then(
+       ({ formMetadata: t, shouldSubmit: r }) => {
+         [
+           g_usernameControls[o],
+@@ -16306,7 +16327,7 @@ function fillControlsByID(e, t, o) {
+         }),
+           (g_isFilling = !1);
+       },
+-    );
++    ));
+ }
+ function confirmPasswordFieldChangeHandler(e) {
+   e.target;
+@@ -16350,6 +16371,129 @@ function fillLoginIntoForm(e, t, o, r, n, i) {
        .then((e) => {})
        .catch((e) => {});
  }
@@ -437,7 +763,7 @@ index 964b8d0..ffa2d0b 100644
  function detectPresetUserName(e, t, o) {
    e.FormControls.forEach(function (t, o, r) {
      t.ControlUniqueID !== e.UsernameElementUniqueID ||
-@@ -16569,6 +16706,9 @@ function runtimeMessageHandler(e, t, o) {
+@@ -16569,6 +16713,9 @@ function runtimeMessageHandler(e, t, o) {
      case "dismissCompletionList":
        g_completionListDriver?.hideCompletionList();
        break;
@@ -447,7 +773,7 @@ index 964b8d0..ffa2d0b 100644
      case "getContextAndMetadataForActiveTextField": {
        if (!g_focusedControl) return void e.subject;
        let [t, r] = FormMetadataJS.textFieldOrSelectElementMetadata(g_focusedControl, 0);
-@@ -16581,6 +16721,9 @@ function runtimeMessageHandler(e, t, o) {
+@@ -16581,6 +16728,9 @@ function runtimeMessageHandler(e, t, o) {
        });
        break;
      }
@@ -457,7 +783,45 @@ index 964b8d0..ffa2d0b 100644
      case "fillOneTimeCodeIntoForm":
        let t = e.oneTimeCode;
        if ("totp" === t.source)
-@@ -16752,12 +16895,20 @@ function shouldOfferCompletionListForField(e, t, o) {
+@@ -16667,8 +16817,37 @@ function runtimeMessageHandler(e, t, o) {
+         subject: "isCompletionListVisible",
+         isVisible: g_completionListLayoutController?.isVisible,
+       });
++      break;
++    // Agent bridge (see background.js).
++    case "agentFormState":
++      g_heuristicsRunner.runHeuristics(e.tabId, e.frameId),
++        o({
++          hasUsername: !!g_usernameControls.ForPageWideFill?.control?.isConnected,
++          hasPassword: !!(g_passwordControls.ForPageWideFill ?? g_oldPasswordControls.ForPageWideFill)?.control
++            ?.isConnected,
++        });
++      break;
++    case "agentFinishFill":
++      return agentFinishFill(e.submit).then(o), !0;
++    case "agentFillOneTimeCode": {
++      const t = [innermostActiveElement(), ...document.querySelectorAll("input")].find(
++        (e) =>
++          e &&
++          FormMetadataJS._isAutoFillableTextField(e) &&
++          FormMetadataJS.textFieldOrSelectElementMetadata(e, 0)[0]?.ControlLooksLikeOneTimeCodeField,
++      );
++      t && fillElementWithOneTimeCode(t, { code: e.code }), o(!!t);
++    }
+   }
+ }
++// Waits until the fields hold their values, then optionally submits the way clicking the submit button would.
++async function agentFinishFill(e) {
++  await g_lastFill;
++  const t = (g_passwordControls.ForPageWideFill ?? g_usernameControls.ForPageWideFill)?.control?.form;
++  if (!e || !t) return !1;
++  const o = t.querySelector("[type=submit]");
++  return o ? o.click() : t.requestSubmit(), !0;
++}
+ function handleGetIFrameInfoMessage(e, t) {
+   const o = e.frameId,
+     r = e.urlString,
+@@ -16752,12 +16931,20 @@ function shouldOfferCompletionListForField(e, t, o) {
            ? checkElementAgainstTrackedAutofilledControl(g_usernameControls[ForCompletionList])
            : !!t.ControlLooksLikePasswordCredentialField ||
              !!t.ControlClaimsToBeUsernameViaAutocompleteAttribute ||
@@ -479,7 +843,7 @@ index 964b8d0..ffa2d0b 100644
  function elementWasFocused(e) {
    let t = innermostActiveElement(e);
    if (!t || !FormMetadataJS._isAutoFillableTextField(t)) return void (g_focusedControl = null);
-@@ -16907,6 +17058,7 @@ function addEventListeners() {
+@@ -16907,6 +17094,7 @@ function addEventListeners() {
        .addEventListener("change", prefersColorSchemeChangeEventHandler),
      document.addEventListener("focusin", focusInEventHandler),
      document.addEventListener("focusout", focusOutEventHandler),
@@ -487,7 +851,7 @@ index 964b8d0..ffa2d0b 100644
      document.addEventListener("keydown", keyDownEventHandler),
      document.addEventListener("input", inputEventHandler),
      document.documentElement.addEventListener("toggle", toggleEventHandler, { capture: !0 }),
-@@ -16926,6 +17078,7 @@ function removeEventListeners() {
+@@ -16926,6 +17114,7 @@ function removeEventListeners() {
        .removeEventListener("change", prefersColorSchemeChangeEventHandler),
      document.removeEventListener("focusin", focusInEventHandler),
      document.removeEventListener("focusout", focusOutEventHandler),
@@ -496,10 +860,30 @@ index 964b8d0..ffa2d0b 100644
      document.removeEventListener("input", inputEventHandler),
      document.documentElement.removeEventListener("toggle", toggleEventHandler, { capture: !0 }),
 diff --git a/page_popup.js b/page_popup.js
-index 55be94b..ba5a79c 100644
+index 55be94b..5bbe092 100644
 --- a/page_popup.js
 +++ b/page_popup.js
-@@ -352,6 +352,8 @@ const ContextState = {
+@@ -1,3 +1,10 @@
++// Apple's strings say "Chrome": name the browser this is actually running in.
++const g_browserBrand = navigator.brave
++  ? "Brave"
++  : navigator.userAgentData?.brands?.find((e) => !/chromium|not.?a.?brand|google chrome/i.test(e.brand))?.brand;
++function withBrowserName(e) {
++  return g_browserBrand ? e.replace(/(Google )?Chrome/g, g_browserBrand) : e;
++}
+ var pwlog = void 0,
+   pwerror = void 0;
+ function isStringEmpty(e) {
+@@ -165,7 +172,7 @@ class Localizer {
+       } catch {
+         o = chrome.i18n.getMessage(e, t);
+       }
+-      if (o) return o;
++      if (o) return withBrowserName(o);
+     }
+     return "";
+   }
+@@ -352,6 +359,8 @@ const ContextState = {
    WBSAutoFillFormTypeChangePassword = 5,
    WBSAutoFillFormTypeFoundTOTPURI = 6;
  var g_lastUpdatedPopupContentsState,
@@ -508,7 +892,7 @@ index 55be94b..ba5a79c 100644
    g_portToBackgroundPage = null,
    g_appStoreURL = null,
    g_capabilities = null,
-@@ -380,10 +382,9 @@ function showMessage(e, t, n) {
+@@ -380,10 +389,9 @@ function showMessage(e, t, n) {
  function showMessageWithOpenPasswordManagerButton(e, t, n) {
    showMessage(e, t);
    let o = document.querySelector("#openPasswordManagerList");
@@ -522,7 +906,7 @@ index 55be94b..ba5a79c 100644
  }
  function SetOpeniC4WTitleText(e) {
    var t = document.getElementById("idOpeniC4WTitle");
-@@ -410,11 +411,11 @@ async function updatePopupContents(e) {
+@@ -410,11 +418,11 @@ async function updatePopupContents(e) {
    await Localizer.loadOperatingSystemFromClientHintsStorage();
    const t = Localizer.provisionalOperatingSystem(),
      n = /firefox/i.test(navigator.userAgent) && "windows" === t.name;
@@ -536,7 +920,7 @@ index 55be94b..ba5a79c 100644
    )
      return;
    g_lastUpdatedPopupContentsState = e;
-@@ -427,7 +428,7 @@ async function updatePopupContents(e) {
+@@ -427,7 +435,7 @@ async function updatePopupContents(e) {
    chrome.tabs.query({ active: !0, currentWindow: !0 }, function (s) {
      switch (e) {
        case ContextState.IncompatibleOS:
@@ -545,7 +929,7 @@ index 55be94b..ba5a79c 100644
            showMessage("extName", "unsupportedOS", !0);
          break;
        case ContextState.NativeSupportNotInstalled:
-@@ -440,7 +441,7 @@ async function updatePopupContents(e) {
+@@ -440,7 +448,7 @@ async function updatePopupContents(e) {
          const e =
            "macos" === t.name && (t.majorVersion >= 14 || (10 === t.majorVersion && t.minorVersion >= 14));
          !g_appStoreURL || n || e
@@ -554,7 +938,7 @@ index 55be94b..ba5a79c 100644
            : setControlText("downloadButton", "downloadButton"),
            tryToEstablishNativeConnectionInResponseToUserActivatingPopupAfterDelay();
          break;
-@@ -455,7 +456,9 @@ async function updatePopupContents(e) {
+@@ -455,7 +463,9 @@ async function updatePopupContents(e) {
        case ContextState.ChallengeSent:
        case ContextState.MSG1Set:
          setControlText("divPINTitle", "enableAutoFillPasswordsTitle"),
@@ -565,7 +949,7 @@ index 55be94b..ba5a79c 100644
            mapOverPINFields(function (e) {
              (e.value = ""),
                (e.disabled = !1),
-@@ -473,85 +476,7 @@ async function updatePopupContents(e) {
+@@ -473,85 +483,7 @@ async function updatePopupContents(e) {
          setMessageTitle("extName", "GettingPasswords"),
            setControlText("divICsMessage", "divICsMessage"),
            clearCredentialListContents();
@@ -652,7 +1036,7 @@ index 55be94b..ba5a79c 100644
          break;
        }
        default:
-@@ -702,10 +627,8 @@ async function updatePopupContents_ICs(e, t, n, o, s, a, i) {
+@@ -702,10 +634,8 @@ async function updatePopupContents_ICs(e, t, n, o, s, a, i) {
        for (const e of p) g.appendChild(e);
        for (const e of h) g.appendChild(e);
        for (const e of w) g.appendChild(e);
@@ -665,7 +1049,7 @@ index 55be94b..ba5a79c 100644
        let f = document.querySelector("#divMessageBoard .credential-list");
        f && f.remove(), (c.style.display = "block");
        break;
-@@ -724,18 +647,92 @@ function listItemForOpenPasswordManager() {
+@@ -724,18 +654,92 @@ function listItemForOpenPasswordManager() {
      e
    );
  }
@@ -763,7 +1147,7 @@ index 55be94b..ba5a79c 100644
  function prefersColorSchemeChangeEventHandler(e) {
    setIsDark(e.matches);
  }
-@@ -789,6 +786,7 @@ function pinKeyHandler(e) {
+@@ -789,6 +793,7 @@ function pinKeyHandler(e) {
    }
  }
  function submitPINFromFields() {
@@ -771,7 +1155,7 @@ index 55be94b..ba5a79c 100644
    let e = mapOverPINFields(function (e) {
      return (e.onkeydown = null), (e.onpaste = null), (e.oninput = null), (e.disabled = !0), e.value.trim();
    }).join("");
-@@ -820,11 +818,6 @@ async function openPasswordsButtonHandler(e) {
+@@ -820,11 +825,7 @@ async function openPasswordsButtonHandler(e) {
    }),
      window.close();
  }
@@ -780,10 +1164,11 @@ index 55be94b..ba5a79c 100644
 -    sendMessageToBackgroundPage({ subject: "openURLInSafari", url: e[0].url }), window.close();
 -  });
 -}
++document.documentElement.dataset.os = Localizer.operatingSystemNameFromNavigatorPlatform();
  Localizer.loadOperatingSystemFromClientHintsStorage(),
    document.documentElement.addEventListener("keydown", function (e) {
      let t = document.querySelector("li.active"),
-@@ -843,6 +836,7 @@ Localizer.loadOperatingSystemFromClientHintsStorage(),
+@@ -843,6 +844,7 @@ Localizer.loadOperatingSystemFromClientHintsStorage(),
          return s && (t.classList.remove("active"), s.classList.add("active")), !1;
        case "Enter":
          if (t) return e.preventDefault(), t.click(), !1;
@@ -791,7 +1176,7 @@ index 55be94b..ba5a79c 100644
        case "Escape":
          return void window.close();
      }
-@@ -884,7 +878,8 @@ Localizer.loadOperatingSystemFromClientHintsStorage(),
+@@ -884,7 +886,8 @@ Localizer.loadOperatingSystemFromClientHintsStorage(),
          g_portToBackgroundPage.onDisconnect.addListener(() => {
            g_portToBackgroundPage = null;
          }),
@@ -801,7 +1186,7 @@ index 55be94b..ba5a79c 100644
        let e = document.createElement("span");
        e.textContent = g_localizer.getMessage("extName");
        let t = document.createElement("picture"),
-@@ -912,11 +907,9 @@ Localizer.loadOperatingSystemFromClientHintsStorage(),
+@@ -912,11 +915,9 @@ Localizer.loadOperatingSystemFromClientHintsStorage(),
    (document.getElementById("idOpeniC4WButton").onclick = function () {
      sendMessageToBackgroundPage({ subject: "startiCloudControlPanel" }), window.close();
    }),
@@ -816,3 +1201,167 @@ index 55be94b..ba5a79c 100644
    });
  try {
    chrome.runtime.onMessage.addListener((e, t, n) => {
+diff --git a/settings.css b/settings.css
+index 22aae5d..dcfd027 100644
+--- a/settings.css
++++ b/settings.css
+@@ -4,6 +4,14 @@
+     --background-color: #fff;
+     --text-color: #000;
+     --detail-text-color: #888;
++    --accent: light-dark(#007aff, #0a84ff);
++    --ok: light-dark(#248a3d, #30d158);
++    color-scheme: light dark;
++}
++
++:root[data-os="windows"] {
++    --accent: light-dark(#005fb8, #60cdff);
++    --ok: light-dark(#0f7b0f, #6ccb5f);
+ }
+ 
+ @media (prefers-color-scheme: dark) {
+@@ -22,10 +30,15 @@ body {
+ html {
+     background-color: var(--background-color);
+     color: var(--text-color);
+-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
++    font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+     font-size: 13px;
+ }
+ 
++html[data-os="windows"] {
++    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
++    font-size: 14px;
++}
++
+ li.setting {
+     list-style-type: none;
+ }
+@@ -52,6 +65,7 @@ ul {
+ }
+ 
+ .setting input {
++    accent-color: var(--accent);
+     grid-area: input;
+     margin: 0;
+     position: relative;
+@@ -67,6 +81,30 @@ ul {
+     grid-area: detail;
+ }
+ 
++/* Agent access: bridge state and recent fills sit under the detail text. */
++.setting .status,
++.setting .activity {
++    grid-area: auto;
++    grid-column: 2;
++}
++
++.setting .status.connected {
++    color: var(--ok);
++}
++
++.setting .activity {
++    color: var(--detail-text-color);
++    font-size: 0.9rem;
++    list-style: none;
++    padding: 0;
++}
++
++.setting .activity:not(:empty) {
++    border-block-start: 1px solid light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.1));
++    margin-block-start: 6px;
++    padding-block-start: 6px;
++}
++
+ .settings ul,
+ .settings ul + footer {
+     padding-inline-start: 10px;
+diff --git a/settings.html b/settings.html
+index 06b5e99..f4b5fd7 100644
+--- a/settings.html
++++ b/settings.html
+@@ -28,6 +28,16 @@
+                             data-localized-message="allowExtensionToControlAutoFillDetail"
+                             id="allow-extention-to-control-autofill-footer"></footer>
+                 </li>
++                <li class="setting">
++                    <input id="agent-access-checkbox" type="checkbox">
++                    <label class="localizedElement"
++                           for="agent-access-checkbox"
++                           data-localized-message="agentAccessLabel"></label>
++                    <footer class="localizedElement"
++                            data-localized-message="agentAccessDetail"></footer>
++                    <footer id="agent-status" class="status"></footer>
++                    <ul id="agent-activity" class="activity"></ul>
++                </li>
+             </ul>
+         </section>
+         <section class="acknowledgments settings">
+diff --git a/settings.js b/settings.js
+index b225a7d..7a6d393 100644
+--- a/settings.js
++++ b/settings.js
+@@ -328,6 +328,14 @@ class ExtensionSettings {
+     await t.clear({});
+   }
+ }
++document.documentElement.dataset.os = Localizer.operatingSystemNameFromNavigatorPlatform();
++// Apple's strings say "Chrome": name the browser this is actually running in.
++const g_browserBrand = navigator.brave
++  ? "Brave"
++  : navigator.userAgentData?.brands?.find((e) => !/chromium|not.?a.?brand|google chrome/i.test(e.brand))?.brand;
++function withBrowserName(e) {
++  return g_browserBrand ? e.replace(/(Google )?Chrome/g, g_browserBrand) : e;
++}
+ let extensionSettings = new ExtensionSettings();
+ function localizeSettingsPage() {
+   (document.title = chrome.i18n.getMessage("optionsTitle")),
+@@ -335,7 +343,7 @@ function localizeSettingsPage() {
+       const e = t.dataset.localizedMessage;
+       if (!e) return;
+       const n = chrome.i18n.getMessage(e);
+-      isStringEmpty(n) || (t.textContent = n);
++      isStringEmpty(n) || (t.textContent = withBrowserName(n));
+     });
+ }
+ window.addEventListener("DOMContentLoaded", (t) => {
+@@ -368,3 +376,39 @@ window.addEventListener("DOMContentLoaded", (t) => {
+             e.allowExtensionToControlAutoFillSettings);
+     });
+ });
++// Agent access: a local switch (never synced), the bridge's state and what agents filled recently.
++window.addEventListener("DOMContentLoaded", () => {
++  const t = document.getElementById("agent-access-checkbox"),
++    e = document.getElementById("agent-status"),
++    n = document.getElementById("agent-activity"),
++    render = async () => {
++      const { agentAccess: o, agentActivity: s } = await chrome.storage.local.get({
++          agentAccess: !0,
++          agentActivity: [],
++        }),
++        { agentConnected: a } = await chrome.storage.session.get("agentConnected");
++      (t.checked = o),
++        (e.hidden = !o),
++        (e.textContent = chrome.i18n.getMessage(a ? "agentStatusConnected" : "agentStatusNotInstalled")),
++        e.classList.toggle("connected", !!a),
++        n.replaceChildren(
++          ...s.map((t) => {
++            const e = document.createElement("li");
++            return (
++              (e.textContent = [
++                new Date(t.date).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }),
++                t.client,
++                t.host,
++                t.username,
++              ]
++                .filter(Boolean)
++                .join(" · ")),
++              e
++            );
++          }),
++        );
++    };
++  t.addEventListener("change", () => chrome.storage.local.set({ agentAccess: t.checked })),
++    chrome.storage.onChanged.addListener(render),
++    render();
++});

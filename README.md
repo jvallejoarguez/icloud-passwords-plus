@@ -15,6 +15,14 @@ This repository does **not** contain Apple's code. `build.mjs` downloads the off
 
 ## What changes
 
+**Native look on macOS and Windows**
+- Popup, in-page list and settings follow the system: on macOS the system font, accent-filled menu selection and focus ring; on Windows 11 Segoe UI, Fluent surfaces, a subtle selection with an accent pill, and underlined text boxes.
+- Windows contrast themes and reduced-motion are respected.
+- Texts that say "Chrome" name the browser you are actually using (Brave, Microsoft Edge…).
+
+**AI agents**
+- Claude, Codex and other agents can sign you in with your saved logins without ever seeing a password. See [AI agents](#ai-agents-mcp-and-cli).
+
 **Popup**
 - Restyled as a native light/dark bubble: system font, compact rows, settings button, no fake title bar or close button.
 - The popup re-rendered whenever it regained focus, which wiped a half-typed code and made the list flicker. It no longer does.
@@ -39,6 +47,8 @@ This repository does **not** contain Apple's code. `build.mjs` downloads the off
 - While a code is pending, the list offers pairing instead of failing silently.
 - Sign-ins that ask for the email alone first ("Continue", "Next", "Continuar", "Siguiente", "Iniciar sesión") now get the list. Apple read a lone email box as a search or sign-up form and never offered it.
 - Clicking a field that already has focus reopens the list after Esc, a scroll or a resize closed it.
+- Two code paths called `window.alert`, which does not exist in a service worker, and threw. They now open the popup.
+- Internal pages are recognised whatever scheme the browser gives them, not only `chrome:` and `edge:`.
 
 **Verification codes**
 - The code list has an **×** that hides it on that page until you reload.
@@ -72,11 +82,49 @@ node build.mjs
 
 This builds into `dist` instead. To update, run `git pull && node build.mjs`.
 
+## Which browsers work
+
+The extension runs in any Chromium browser. Whether passwords arrive depends on Apple's helper, which only starts for browsers it trusts:
+
+- **macOS**: Chrome and Edge (all channels), plus any browser signed with Apple's browser passkey entitlement (`com.apple.developer.web-browser.public-key-credential`). Brave and Helium have it. Check another browser with `codesign -d --entitlements - /Applications/<Browser>.app`. A plain Chromium build is refused by macOS, and nothing in the extension can change that.
+- **Windows**: needs iCloud for Windows, which registers its helper for Chrome and Edge. The Windows look and the agent bridge's Windows install have not been tested on a Windows machine yet.
+
+The agent bridge's `install` (below) also points the other installed browsers at Apple's helper, which is registered only in Chrome's folder on macOS and only for Chrome and Edge on Windows. Firefox is not covered: use Apple's own Firefox add-on there.
+
+## AI agents (MCP and CLI)
+
+Agents such as Claude or Codex can sign you in with your saved logins, without ever seeing a password. The bridge is one dependency-free Node script inside the built extension:
+
+```bash
+node "$HOME/Library/Application Support/iCloud Passwords+/agent/icloud-passwords.mjs" install
+```
+
+From a clone it is `node dist/agent/icloud-passwords.mjs install`. That registers the bridge with every Chromium browser on the computer and prints the command to add the MCP server to each agent. Reload the extension afterwards. `uninstall` removes it.
+
+| Tool | What it does |
+| --- | --- |
+| `passwords_status` | Which browsers are connected and paired. |
+| `list_logins` | Usernames saved for the sign-in page that is open. |
+| `fill_login` | Fills username and password into that page. `submit: true` also submits. |
+| `fill_verification_code` | Fills the saved two-factor code into the code field. |
+
+Each tool takes an optional `url` (or hostname) to pick the tab; the default is the active tab. Agents without MCP can call the same tools from a shell: `status`, `logins [url]`, `fill [url] [--username <name>] [--submit]`, `code [url]`.
+
+How it stays safe with no prompts:
+
+- The password goes from Apple's helper to the extension to the page, the same path as clicking a row in the popup. It is never sent to the bridge or the agent; replies carry usernames only.
+- The site is the tab's real address, not one the agent supplies, so a login is only filled on the site it was saved for.
+- The bridge is a native-messaging host that only this extension can start. Its socket lives in `~/.icloud-passwords-plus` (owner-only) and every request needs a token stored there.
+- **Settings → Let AI Agents Fill Logins** turns it off (on by default once the bridge is installed), shows whether the bridge is connected, and lists the last 20 fills. A filled tab gets an **AI** badge on the toolbar icon.
+- Pairing and Touch ID / Windows Hello still happen as usual. An unpaired browser answers `needs_pairing` and opens the popup for the code.
+
+Limits: anything running as your user can ask for a fill, and whoever drives the page afterwards can read what was filled into it, as with any autofill. The tools act on pages that are already open; they don't open them.
+
 ## How it works
 
 The extension talks to macOS's `PasswordManagerBrowserExtensionHelper` through Chrome native messaging. Each browser session is unlocked with a 6-digit code (an SRP key exchange). A content script classifies forms, shows the in-page list in an extension iframe, and saves credentials when a form is submitted.
 
-The build pins Prettier 3.3.3 to format Apple's minified sources so the patch applies with readable context. It also replaces `page_popup.html` and `style.css`, adds the new strings for English and Spanish, and renames the extension to "iCloud Passwords+".
+The build pins Prettier 3.3.3 to format Apple's minified sources so the patch applies with readable context. It also replaces `page_popup.html` and `style.css`, adds the agent bridge under `agent/`, adds the new strings for English and Spanish, and renames the extension to "iCloud Passwords+".
 
 ## License
 
