@@ -518,7 +518,7 @@ index b1b5ab2..df9af50 100644
            break;
          case "users":
 diff --git a/content_script.js b/content_script.js
-index 964b8d0..d73b804 100644
+index 925d821..2168ad6 100644
 --- a/content_script.js
 +++ b/content_script.js
 @@ -1477,7 +1477,7 @@ class PasswordRuleSet {
@@ -615,7 +615,7 @@ index 964b8d0..d73b804 100644
      if (1 === a.AutoFillFormType && this._shouldDetectStandaloneUserNameFields()) {
        var J = null,
          $ = null,
-@@ -15653,7 +15701,7 @@ class CompletionListLayoutController {
+@@ -15661,7 +15709,7 @@ class CompletionListLayoutController {
      let c;
      try {
        c = chrome.runtime.getURL(
@@ -624,15 +624,15 @@ index 964b8d0..d73b804 100644
        );
      } catch (e) {
        return void (isExtensionContextInvalidatedError(e) && cleanUpGlobalState());
-@@ -15667,20 +15715,19 @@ class CompletionListLayoutController {
-       this.#ie.style.setProperty("z-index", "2147483647", "important"),
-       this.#ie.style.setProperty("padding", "0px", "important"),
-       this.#ie.style.setProperty("margin", "0px", "important"),
--      this.#ie.style.setProperty("border-radius", "8px", "important"),
-+      this.#ie.style.setProperty("border-radius", "10px", "important"),
-       this.#ie.style.setProperty("position", "fixed", "important"),
-       this.#ie.style.setProperty("color-scheme", "normal", "important"),
-       this.#ie.style.setProperty(
+@@ -15675,22 +15723,21 @@ class CompletionListLayoutController {
+       this.#ne.style.setProperty("z-index", "2147483647", "important"),
+       this.#ne.style.setProperty("padding", "0px", "important"),
+       this.#ne.style.setProperty("margin", "0px", "important"),
+-      this.#ne.style.setProperty("border-radius", "8px", "important"),
++      this.#ne.style.setProperty("border-radius", "10px", "important"),
+       this.#ne.style.setProperty("position", "fixed", "important"),
+       this.#ne.style.setProperty("color-scheme", "normal", "important"),
+       this.#ne.style.setProperty(
          "box-shadow",
 -        "0 2px 4px 0 rgba(0, 0, 0, 0.15), 0 8px 15px 6px rgba(0, 0, 0, 0.18)",
 +        s
@@ -640,34 +640,36 @@ index 964b8d0..d73b804 100644
 +          : "0 2px 6px rgba(0, 0, 0, 0.08), 0 12px 32px rgba(0, 0, 0, 0.16)",
          "important",
        ),
-       this.#ie.style.setProperty("border", `1px solid ${this.#ue(s)}`, "important"),
-       this.#ie.style.setProperty("overflow", "hidden", "important"),
--      CSS.supports("backdrop-filter", "none")
--        ? (this.#ie.style.setProperty("backdrop-filter", "blur(20px)", "important"),
--          this.#ie.style.setProperty("background-color", this.#me(s), "important"))
--        : this.#ie.style.setProperty("background-color", this.#he(s), "important");
-+      this.#ie.style.setProperty("background-color", this.#he(s), "important");
+       this.#ne.style.setProperty("border", `1px solid ${this.#ce(s)}`, "important"),
+       this.#ne.style.setProperty("overflow", "hidden", "important");
+     for (const [e, t] of Object.entries(CompletionListConcealmentGuardValues))
+       this.#ne.style.setProperty(e, t, "important");
+-    CSS.supports("backdrop-filter", "none")
+-      ? (this.#ne.style.setProperty("backdrop-filter", "blur(20px)", "important"),
+-        this.#ne.style.setProperty("background-color", this.#de(s), "important"))
+-      : this.#ne.style.setProperty("background-color", this.#ue(s), "important");
++    this.#ne.style.setProperty("background-color", this.#ue(s), "important");
      let d = Math.round(e.y + e.height) + "px",
        u = Math.round(e.x) + "px";
-     this.#ie.style.setProperty("top", d, "important"),
-@@ -15700,23 +15747,49 @@ class CompletionListLayoutController {
+     this.#ne.style.setProperty("top", d, "important"),
+@@ -15710,23 +15757,49 @@ class CompletionListLayoutController {
    async updateColorScheme(e) {
-     if (this.#ie) {
-       this.#ie.style.setProperty("border", `1px solid ${this.#ue(e)}`, "important"),
--        this.#ie.style.setProperty("background-color", this.#fe(), "important");
-+        this.#ie.style.setProperty("background-color", this.#he(e), "important");
+     if (this.#ne) {
+       this.#ne.style.setProperty("border", `1px solid ${this.#ce(e)}`, "important"),
+-        this.#ne.style.setProperty("background-color", this.#me(), "important");
++        this.#ne.style.setProperty("background-color", this.#ue(e), "important");
        try {
          await sendRuntimeMessage({ from: "content", subject: "prefersColorSchemeChanged", isDark: e });
        } catch (e) {}
      }
    }
--  #fe(e) {
--    return CSS.supports("backdrop-filter", "none") ? this.#me(e) : this.#he(e);
--  }
 -  #me(e) {
+-    return CSS.supports("backdrop-filter", "none") ? this.#de(e) : this.#ue(e);
+-  }
+-  #de(e) {
 -    return e ? "rgba(35, 35, 35, 0.83)" : "rgba(230, 230, 230, 0.8)";
 -  }
-   #he(e) {
+   #ue(e) {
 -    return e ? "rgb(35, 35, 35)" : "rgb(230, 230, 230)";
 +    return navigator.platform.startsWith("Mac")
 +      ? e
@@ -677,7 +679,7 @@ index 964b8d0..d73b804 100644
 +        ? "rgb(44, 44, 44)"
 +        : "rgb(249, 249, 249)";
    }
-   #ue(e) {
+   #ce(e) {
 -    return e ? "rgba(0, 0, 0, 0.9)" : "rgba(0, 0, 0, 0.2)";
 +    return e ? "rgba(255, 255, 255, 0.14)" : "rgba(0, 0, 0, 0.12)";
 +  }
@@ -704,61 +706,64 @@ index 964b8d0..d73b804 100644
 +    };
 +  }
 +  #applyPlacement(e) {
-+    this.#ie.style.setProperty("top", e.top + "px", "important"),
-+      this.#ie.style.setProperty("left", e.left + "px", "important");
++    this.#ne.style.setProperty("top", e.top + "px", "important"),
++      this.#ne.style.setProperty("left", e.left + "px", "important");
    }
-   #le(e) {
+   #se(e) {
      e === this.#Y && (this.#Y = null);
-@@ -15753,29 +15826,22 @@ class CompletionListLayoutController {
+@@ -15763,35 +15836,28 @@ class CompletionListLayoutController {
      this.destroyCompletionList(e.options);
    }
-   #Ce(e) {
+   #ge(e) {
 -    const t = e.positioningRect;
 -    this.#Z = t;
 -    let o = Math.round(t.y + t.height) + "px",
 -      r = Math.round(t.x) + "px";
 -    if (o !== this.#ee || r !== this.#te) {
--      const e = this.#ie;
+-      const e = this.#ne;
 -      e && (e.style.setProperty("top", o, "important"), e.style.setProperty("left", r, "important")),
 -        (this.#ee = o),
 -        (this.#te = r);
 -    }
-+    if (((this.#Z = e.positioningRect), !this.#ie || !this.#listSize || !this.isVisible)) return;
++    if (((this.#Z = e.positioningRect), !this.#ne || !this.#listSize || !this.isVisible)) return;
 +    const t = this.#placement();
-+    Math.abs(t.height - parseFloat(this.#ie.style.height)) > 1 || Math.abs(t.width - parseFloat(this.#ie.style.width)) > 1
-+      ? this.#Fe(this.#listSize)
++    Math.abs(t.height - parseFloat(this.#ne.style.height)) > 1 || Math.abs(t.width - parseFloat(this.#ne.style.width)) > 1
++      ? this.#pe(this.#listSize)
 +      : this.#applyPlacement(t);
    }
-   #Fe(e) {
+   #pe(e) {
      const t = e.width,
        o = e.height;
-     if (!this.#ie || !this.#ae) return;
-     if ((this.#ne && this.#de(), 0 === t || 0 === o)) return void this.hideCompletionList();
+     if (!this.#ne || !this.#ie) return;
+     if ((this.#re && this.#le(), 0 === t || 0 === o)) return void this.hideCompletionList();
 -    const r = this.#Z.bottom,
 -      n = Math.floor(window.innerHeight - r - 24),
 -      i = Math.min(o, n) + "px",
 -      a = t + "px",
 -      s =
 -        (CSS.supports("backdrop-filter", "none"),
--        { height: i, width: a, opacity: "1", visibility: "visible" });
+-        {
+-          height: i,
+-          width: a,
+-          opacity: "1",
+-          visibility: "visible",
+-          ...CompletionListConcealmentGuardValues,
+-        });
 +    this.#listSize = { width: t, height: o };
 +    const r = this.#placement();
 +    if (r.height < 20) return void this.hideCompletionList();
 +    this.#applyPlacement(r);
-+    const s = { height: r.height + "px", width: r.width + "px", opacity: "1", visibility: "visible" };
-     this.#ie.style.setProperty("height", s.height, "important"),
-       this.#ae.style.setProperty("height", s.height, "important"),
-       this.#ie.style.setProperty("width", s.width, "important"),
-@@ -15793,7 +15859,7 @@ class CompletionListLayoutController {
-     return !0;
-   }
-   #we(e) {
--    if (!this.#ie) return;
-+    if (!this.#ie || !this.#ce) return;
-     getComputedStyle(this.#ie);
-     this.#ne = setInterval(() => {
-       if (!this.#ie) return void this.#de();
-@@ -15984,8 +16050,11 @@ var g_formTypeOfFormBestForPageWideAutoFill = 0,
++    const s = {
++      height: r.height + "px",
++      width: r.width + "px",
++      opacity: "1",
++      visibility: "visible",
++      ...CompletionListConcealmentGuardValues,
++    };
+     this.#ne.style.setProperty("height", s.height, "important"),
+       this.#ie.style.setProperty("height", s.height, "important"),
+       this.#ne.style.setProperty("width", s.width, "important"),
+@@ -16003,8 +16069,11 @@ var g_formTypeOfFormBestForPageWideAutoFill = 0,
  let g_completionListDriver = new CompletionListDriver(),
    g_completionListLayoutController = null;
  var g_oneTimeCodeToFillAfterUpdate = null;
@@ -771,7 +776,7 @@ index 964b8d0..d73b804 100644
    g_supportsSubURLs = !1;
  let g_qrCodeScanner = null,
    g_heuristicsRunner = null;
-@@ -16291,7 +16360,7 @@ class QRCodeScanner {
+@@ -16310,7 +16379,7 @@ class QRCodeScanner {
  function fillControlsByID(e, t, o) {
    let r = t ? FormMetadataJS.formControlWithUniqueID(t) : null;
    (g_isFilling = !0),
@@ -780,7 +785,7 @@ index 964b8d0..d73b804 100644
        ({ formMetadata: t, shouldSubmit: r }) => {
          [
            g_usernameControls[o],
-@@ -16306,7 +16375,7 @@ function fillControlsByID(e, t, o) {
+@@ -16325,7 +16394,7 @@ function fillControlsByID(e, t, o) {
          }),
            (g_isFilling = !1);
        },
@@ -789,7 +794,7 @@ index 964b8d0..d73b804 100644
  }
  function confirmPasswordFieldChangeHandler(e) {
    e.target;
-@@ -16350,6 +16419,156 @@ function fillLoginIntoForm(e, t, o, r, n, i) {
+@@ -16369,6 +16438,156 @@ function fillLoginIntoForm(e, t, o, r, n, i) {
        .then((e) => {})
        .catch((e) => {});
  }
@@ -946,7 +951,7 @@ index 964b8d0..d73b804 100644
  function detectPresetUserName(e, t, o) {
    e.FormControls.forEach(function (t, o, r) {
      t.ControlUniqueID !== e.UsernameElementUniqueID ||
-@@ -16569,18 +16788,28 @@ function runtimeMessageHandler(e, t, o) {
+@@ -16588,18 +16807,28 @@ function runtimeMessageHandler(e, t, o) {
      case "dismissCompletionList":
        g_completionListDriver?.hideCompletionList();
        break;
@@ -975,7 +980,7 @@ index 964b8d0..d73b804 100644
      case "fillOneTimeCodeIntoForm":
        let t = e.oneTimeCode;
        if ("totp" === t.source)
-@@ -16667,8 +16896,37 @@ function runtimeMessageHandler(e, t, o) {
+@@ -16686,8 +16915,37 @@ function runtimeMessageHandler(e, t, o) {
          subject: "isCompletionListVisible",
          isVisible: g_completionListLayoutController?.isVisible,
        });
@@ -1013,7 +1018,7 @@ index 964b8d0..d73b804 100644
  function handleGetIFrameInfoMessage(e, t) {
    const o = e.frameId,
      r = e.urlString,
-@@ -16737,8 +16995,10 @@ function destroyCompletionListIfNecessary() {
+@@ -16756,8 +17014,10 @@ function destroyCompletionListIfNecessary() {
    g_completionListDriver && g_completionListDriver.destroyCompletionList();
  }
  function shouldOfferCompletionListForField(e, t, o) {
@@ -1025,7 +1030,7 @@ index 964b8d0..d73b804 100644
    }
    return (
      !g_isFilling &&
-@@ -16752,12 +17012,20 @@ function shouldOfferCompletionListForField(e, t, o) {
+@@ -16771,12 +17031,20 @@ function shouldOfferCompletionListForField(e, t, o) {
            ? checkElementAgainstTrackedAutofilledControl(g_usernameControls[ForCompletionList])
            : !!t.ControlLooksLikePasswordCredentialField ||
              !!t.ControlClaimsToBeUsernameViaAutocompleteAttribute ||
@@ -1047,7 +1052,7 @@ index 964b8d0..d73b804 100644
  function elementWasFocused(e) {
    let t = innermostActiveElement(e);
    if (!t || !FormMetadataJS._isAutoFillableTextField(t)) return void (g_focusedControl = null);
-@@ -16788,7 +17056,8 @@ function addOrRemoveBeforeunloadEventListener() {
+@@ -16807,7 +17075,8 @@ function addOrRemoveBeforeunloadEventListener() {
  }
  function focusOutEventHandler(e) {
    JSON.stringify(e);
@@ -1057,7 +1062,7 @@ index 964b8d0..d73b804 100644
    (g_focusedControl = null),
      setTimeout(function () {
        t === g_completionListDriver.anchoringControl && g_completionListDriver?.hideCompletionList();
-@@ -16802,7 +17071,7 @@ function blurEventHandler(e) {
+@@ -16821,7 +17090,7 @@ function blurEventHandler(e) {
      }, 100);
  }
  function keyDownEventHandler(e) {
@@ -1066,16 +1071,16 @@ index 964b8d0..d73b804 100644
    if (
      !(
        g_completionListDriver?.cachedIsCompletionListVisible ||
-@@ -16813,7 +17082,7 @@ function keyDownEventHandler(e) {
+@@ -16832,7 +17101,7 @@ function keyDownEventHandler(e) {
+     let [o, r] = FormMetadataJS.textFieldOrSelectElementMetadata(t, 0);
      return void (
-       "ArrowDown" === e.key &&
        shouldOfferCompletionListForField(t, o, r) &&
 -      g_completionListDriver.requestCompletionList(e.target, r, o)
 +      g_completionListDriver.requestCompletionList(t, r, o)
      );
    }
    let o = {};
-@@ -16827,8 +17096,7 @@ function keyDownEventHandler(e) {
+@@ -16846,8 +17115,7 @@ function keyDownEventHandler(e) {
    }
    o.key && g_completionListDriver.sendKeydownEventToCompletionList(o);
  }
@@ -1085,7 +1090,7 @@ index 964b8d0..d73b804 100644
    if (!FormMetadataJS._isAutoFillableTextField(t)) return;
    const [o, r] = FormMetadataJS.textFieldOrSelectElementMetadata(t, 3),
      n = t.value,
-@@ -16853,14 +17121,16 @@ sendRuntimeMessage({ from: "content", subject: "readyToReceiveMessages" }).catch
+@@ -16872,14 +17140,16 @@ sendRuntimeMessage({ from: "content", subject: "readyToReceiveMessages" }).catch
  const RateOfInputEventsBeforeStoppingInputHandler = 100,
    NumberOfInputEventTimestampsToTrack = 5;
  let g_inputEventTimestamps = [];
@@ -1104,7 +1109,7 @@ index 964b8d0..d73b804 100644
    }
  }
  const ScrollEventHandlerOptions = { passive: !0, capture: !0 };
-@@ -16907,6 +17177,7 @@ function addEventListeners() {
+@@ -16926,6 +17196,7 @@ function addEventListeners() {
        .addEventListener("change", prefersColorSchemeChangeEventHandler),
      document.addEventListener("focusin", focusInEventHandler),
      document.addEventListener("focusout", focusOutEventHandler),
@@ -1112,7 +1117,7 @@ index 964b8d0..d73b804 100644
      document.addEventListener("keydown", keyDownEventHandler),
      document.addEventListener("input", inputEventHandler),
      document.documentElement.addEventListener("toggle", toggleEventHandler, { capture: !0 }),
-@@ -16926,6 +17197,7 @@ function removeEventListeners() {
+@@ -16945,6 +17216,7 @@ function removeEventListeners() {
        .removeEventListener("change", prefersColorSchemeChangeEventHandler),
      document.removeEventListener("focusin", focusInEventHandler),
      document.removeEventListener("focusout", focusOutEventHandler),

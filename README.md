@@ -46,7 +46,6 @@ This repository does **not** contain Apple's code. `build.mjs` downloads the off
 - The list showed once and never again on pages that replace their field when you click it (x.com, Roblox), and on any page with a second login form. Fixed.
 - On pages whose fields sit in a shadow root (Reddit), the list stayed open over the password field after you clicked away, and typing didn't narrow it. Fixed.
 - Sign-up forms with a single password field and fields for your name or birthday (Facebook) were read as logins, so they offered your accounts instead of a strong password. Fixed.
-- The list ran a do-nothing check every few milliseconds while it was open. That busy loop is gone.
 - Usernames containing `&`, `#` or `%` broke the list. Fixed.
 - Apple's build calls `parsePasswordRules` but never ships it, so reading a form threw on any page whose password field has a `passwordrules` attribute. That call is now guarded.
 - While a code is pending, the list offers pairing instead of failing silently.

@@ -16,7 +16,7 @@ if (firstBuild && existsSync(OUT) && readdirSync(OUT).length)
   throw new Error(`${OUT} isn't empty and doesn't hold an earlier build. Pick another folder.`);
 // Same ID as the store build: macOS's helper only talks to this ID, and the CRX manifest carries its public key.
 const EXTENSION_ID = "pejdijmoenmkgeppbflobdenhhabjlaj";
-const PATCHED_VERSION = "3.4.0";
+const PATCHED_VERSION = "3.4.1";
 const PRETTIER = "prettier@3.3.3";
 const FORMATTED_SOURCES = ["background.js", "completion_list.js", "content_script.js", "page_popup.js", "settings.js"];
 const STRINGS = {
