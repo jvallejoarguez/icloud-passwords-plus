@@ -21,6 +21,12 @@ const PRETTIER = "prettier@3.3.3";
 const FORMATTED_SOURCES = ["background.js", "completion_list.js", "content_script.js", "page_popup.js", "settings.js"];
 const STRINGS = {
   en: {
+    localPairButton: "Enter code from this Mac",
+    localPairNotReady: "Wait for the macOS pairing prompt, then try again.",
+    localPairHelperUnavailable: "The optional pairing helper is unavailable. You can still enter the code manually.",
+    localPairPermissionRequired: "Allow the pairing helper in System Settings → Privacy & Security → Accessibility, then try again.",
+    localPairNoUniqueCode: "No single pairing code was found. Type the code from the current macOS prompt.",
+    localPairSubmitting: "Verifying with macOS…",
     useStrongPassword: "Use Strong Password",
     useStrongPasswordDetail: "Saved to iCloud Keychain when you submit",
     pinIncorrect: "That code didn’t work. Enter the new code shown on your Mac.",
@@ -36,6 +42,12 @@ const STRINGS = {
       "Agent bridge not connected. Run “node agent/icloud-passwords.mjs install” in the extension’s folder, then reload the extension.",
   },
   es: {
+    localPairButton: "Introducir el código de este Mac",
+    localPairNotReady: "Espera a que aparezca el aviso de macOS e inténtalo de nuevo.",
+    localPairHelperUnavailable: "El asistente de emparejamiento no está disponible. Puedes introducir el código a mano.",
+    localPairPermissionRequired: "Autoriza el asistente en Ajustes del Sistema → Privacidad y seguridad → Accesibilidad y vuelve a intentarlo.",
+    localPairNoUniqueCode: "No encontré un único código. Introduce el que aparece en el aviso actual de macOS.",
+    localPairSubmitting: "Verificando con macOS…",
     useStrongPassword: "Usar contraseña segura",
     useStrongPasswordDetail: "Se guarda en el llavero de iCloud al enviar el formulario",
     pinIncorrect: "Ese código no ha funcionado. Introduce el nuevo código que aparece en tu Mac.",
@@ -51,6 +63,12 @@ const STRINGS = {
       "Puente de agentes no conectado. Ejecuta “node agent/icloud-passwords.mjs install” en la carpeta de la extensión y recarga la extensión.",
   },
   es_419: {
+    localPairButton: "Introducir el código de este Mac",
+    localPairNotReady: "Espera a que aparezca el aviso de macOS e inténtalo de nuevo.",
+    localPairHelperUnavailable: "El asistente de emparejamiento no está disponible. Puedes introducir el código a mano.",
+    localPairPermissionRequired: "Autoriza el asistente en Ajustes del Sistema → Privacidad y seguridad → Accesibilidad y vuelve a intentarlo.",
+    localPairNoUniqueCode: "No encontré un único código. Introduce el que aparece en el aviso actual de macOS.",
+    localPairSubmitting: "Verificando con macOS…",
     useStrongPassword: "Usar contraseña segura",
     useStrongPasswordDetail: "Se guarda en el llavero de iCloud al enviar el formulario",
     pinIncorrect: "Ese código no funcionó. Ingresa el nuevo código que aparece en tu Mac.",
@@ -100,15 +118,17 @@ try {
   console.log("Applying patch…");
   try {
     run("git", ["apply", "--whitespace=nowarn", join(ROOT, "patches", "extension.patch")], extension);
+    run("git", ["apply", "--whitespace=nowarn", join(ROOT, "patches", "optional-pairing.patch")], extension);
   } catch {
     throw new Error(`The patch no longer applies to Apple's ${manifest.version}. Please open an issue.`);
   }
   cpSync(join(ROOT, "overlay"), extension, { recursive: true });
+  cpSync(join(ROOT, "native"), join(extension, "pairing"), { recursive: true });
 
   delete manifest.update_url;
   Object.assign(manifest, {
     name: "iCloud Passwords+",
-    version: manifest.version.split(".").length < 4 ? `${manifest.version}.101` : manifest.version,
+    version: manifest.version.split(".").length < 4 ? `${manifest.version}.102` : manifest.version,
     description:
       "iCloud Passwords with a native-feeling popup, local strong password suggestions and quality-of-life fixes for Chromium browsers.",
   });
