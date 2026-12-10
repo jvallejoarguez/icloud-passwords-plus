@@ -95,6 +95,18 @@ The extension runs in any Chromium browser. Whether passwords arrive depends on 
 
 The agent bridge's `install` (below) also points the other installed browsers at Apple's helper, which is registered only in Chrome's folder on macOS and only for Chrome and Edge on Windows. Firefox is not covered: use Apple's own Firefox add-on there.
 
+## Optional local pairing button (macOS and Brave)
+
+Manual pairing stays unchanged. For an optional **Enter code from this Mac** button, install the separate local helper explicitly (requires Xcode Command Line Tools):
+
+```bash
+node "$HOME/Library/Application Support/iCloud Passwords+/pairing/install.mjs"
+```
+
+For a build from a clone, use `node dist/pairing/install.mjs`. Reload the extension. In the Brave toolbar's pairing popup, click the button and review macOS’s Accessibility request for **iCloud Passwords+ Pairing Helper**. Once granted, click the popup button again. No web page, CLI or MCP tool triggers it. The helper looks only in the system Passwords helper’s single unminimized window. If none or more than one matches, pair manually. The code is used for the current challenge and is not placed in the popup, sent to a website, copied to the clipboard, or logged. The operating system permission can be revoked in **System Settings → Privacy & Security → Accessibility**.
+
+This is a convenience for the macOS pairing code, not for a website’s two-factor code. The optional helper is a separate per-user installation and never runs by default or on browser startup.
+
 ## AI agents (MCP and CLI)
 
 Agents such as Claude or Codex can sign you in with your saved logins, without ever seeing a password. The bridge is one dependency-free Node script inside the built extension:

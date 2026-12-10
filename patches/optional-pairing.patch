@@ -1,0 +1,110 @@
+diff --git a/background.js b/background.js
+--- a/background.js
++++ b/background.js
+@@ -3554,6 +3554,36 @@
+ function generatedPasswordStorageKey(e) {
+   return "generatedPassword:" + (urlFromURLString(e)?.hostname ?? "");
+ }
++// Optional local pairing. The native port is never reachable from a site or the MCP.
++let activeLocalPair = null;
++function requestLocalPair(port) {
++  const reply = (status) => {
++    if (g_portToPopup === port) try { port.postMessage({ subject: "localPairResult", status }); } catch {}
++  };
++  if (port.sender?.id !== chrome.runtime.id || port.sender?.url !== chrome.runtime.getURL("page_popup.html") || port.sender?.tab)
++    return;
++  if (g_theState !== ContextState.MSG1Set || !thePAKE || activeLocalPair) return reply("notReady");
++  const attempt = { port, challenge: thePAKE };
++  activeLocalPair = attempt;
++  try {
++    chrome.runtime.sendNativeMessage("com.icloud_passwords_plus.pairing", { action: "readPairingCode" }, (response) => {
++      const failed = !!chrome.runtime.lastError;
++      if (activeLocalPair !== attempt) return;
++      activeLocalPair = null;
++      if (g_portToPopup !== port || g_theState !== ContextState.MSG1Set || thePAKE !== attempt.challenge)
++        return reply("notReady");
++      if (failed) return reply("helperUnavailable");
++      if (response?.status === "permissionRequired") return reply("permissionRequired");
++      if (response?.status !== "ok" || typeof response.code !== "string" || !/^[0-9]{6}$/.test(response.code))
++        return reply("noUniqueCode");
++      reply("submitting");
++      PINSet(response.code);
++    });
++  } catch {
++    activeLocalPair = null;
++    reply("helperUnavailable");
++  }
++}
+ function setUpPortToPopup(e) {
+   agentConnect(),
+     (g_portToPopup = e),
+@@ -3573,7 +3603,11 @@
+         case "challengePIN":
+           ChallengePIN();
+           break;
++        case "localPair":
++          requestLocalPair(e);
++          break;
+         case "userEnteredPIN":
++          if (activeLocalPair?.port === e) activeLocalPair = null;
+           PINSet(s.pin);
+           break;
+         case "GetLoginNames4URL":
+diff --git a/page_popup.js b/page_popup.js
+--- a/page_popup.js
++++ b/page_popup.js
+@@ -462,6 +462,7 @@
+         break;
+       case ContextState.ChallengeSent:
+       case ContextState.MSG1Set:
++        configureLocalPairButton(t.name);
+         setControlText("divPINTitle", "enableAutoFillPasswordsTitle"),
+           setControlText("divPINMessage", g_pinWasSubmitted ? "pinIncorrect" : "divPINMessage"),
+           document.getElementById("divPINMessage").classList.toggle("error", g_pinWasSubmitted),
+@@ -768,6 +769,36 @@
+       g_portToBackgroundPage.postMessage(e);
+     } catch (e) {}
+ }
++function configureLocalPairButton(os) {
++  const button = document.getElementById("localPairButton");
++  const status = document.getElementById("localPairStatus");
++  button.hidden = os !== "macos" || !navigator.brave || isInPopupWindow();
++  button.disabled = false;
++  status.textContent = "";
++  button.textContent = g_localizer.getMessage("localPairButton");
++  button.onclick = (event) => {
++    if (!event.isTrusted || button.hidden || !g_portToBackgroundPage) return;
++    button.disabled = true;
++    status.textContent = "";
++    sendMessageToBackgroundPage({ subject: "localPair" });
++  };
++}
++function showLocalPairResult(status) {
++  const button = document.getElementById("localPairButton");
++  const message = document.getElementById("localPairStatus");
++  const keys = {
++    notReady: "localPairNotReady", helperUnavailable: "localPairHelperUnavailable",
++    permissionRequired: "localPairPermissionRequired", noUniqueCode: "localPairNoUniqueCode",
++    submitting: "localPairSubmitting",
++  };
++  if (!Object.hasOwn(keys, status)) return;
++  button.disabled = status === "submitting";
++  message.textContent = g_localizer.getMessage(keys[status]);
++  if (status === "submitting") {
++    g_pinWasSubmitted = !0;
++    mapOverPINFields((field) => { field.value = ""; field.disabled = true; });
++  }
++}
+ function mapOverPINFields(e) {
+   return [
+     document.getElementById("PIN0"),
+@@ -874,6 +905,9 @@
+           switch (e.subject) {
+             case "hello":
+               (g_capabilities = e.capabilities), (g_localizer = new Localizer(e.capabilities));
++              break;
++            case "localPairResult":
++              showLocalPairResult(e.status);
+               break;
+             case "nativeConnectionStateChanged":
+               (g_appStoreURL = e.appStoreURL), updatePopupContents(e.state);

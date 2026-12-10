@@ -11,7 +11,8 @@
     "build.mjs",
     "install.mjs",
     "overlay",
-    "patches"
+    "patches",
+    "native"
   ],
   "engines": {
     "node": ">=18"
